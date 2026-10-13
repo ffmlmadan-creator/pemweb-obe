@@ -29,6 +29,7 @@
         <nav aria-label="Navigasi Utama" class="main-nav">
             <ul>
             <li><a href="#alur-layanan">Alur Layanan</a></li>
+            <li><a href="#data-pengguna">Data Pengguna</a></li>
             <li><a href="inventaris.html">Katalog Fasilitas</a></li>
             <li><a href="#form-lapor">Formulir Lapor</a></li>
             <li><a href="#bantuan">Pusat Bantuan</a></li>
@@ -86,6 +87,21 @@
         <p>Laporan yang berkaitan dengan risiko keselamatan seperti kebocoran gas lab dan korsleting gardu listrik akan ditangani dalam waktu kurang dari 2 jam kerja.</p>
         </article>
     </div>
+    </section>
+
+    <section id="data-pengguna" class="section-block api-section" aria-labelledby="judul-data-pengguna">
+    <div class="section-header">
+        <h2 id="judul-data-pengguna">Data Pengguna (Web API)</h2>
+        <p>Data pengguna diambil secara asinkron dari REST API menggunakan Fetch API dan async/await.</p>
+    </div>
+
+    <input type="search" id="api-search" placeholder="Cari nama atau email pengguna..." aria-label="Cari pengguna" autocomplete="off" disabled>
+
+    <p id="api-message" class="api-status" role="status" aria-live="polite"></p>
+
+    <button type="button" id="btn-retry" class="btn btn-primary" hidden>Coba Lagi</button>
+
+    <ul id="api-output" class="user-list"></ul>
     </section>
 
     <section id="form-lapor" class="section-block form-section">

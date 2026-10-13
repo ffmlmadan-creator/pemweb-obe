@@ -168,3 +168,106 @@ if (formLapor) {
         }
     });
 }
+const output = document.querySelector('#api-output');
+const message = document.querySelector('#api-message');
+const btnRetry = document.querySelector('#btn-retry');
+const searchInput = document.querySelector('#api-search');
+
+let allUsers = [];
+
+function renderUsers(users) {
+    output.replaceChildren();
+
+    users.forEach(user => {
+        const li = document.createElement('li');
+        li.className = 'user-card';
+
+        const nameEl = document.createElement('h3');
+        nameEl.textContent = user.name;
+
+        const emailEl = document.createElement('p');
+        emailEl.textContent = user.email;
+
+        li.append(nameEl, emailEl);
+        output.append(li);
+    });
+}
+
+async function loadUsers() {
+    btnRetry.hidden = true;
+    searchInput.disabled = true;
+    searchInput.value = '';
+    message.className = 'api-status';
+    message.textContent = 'Memuat data...';
+    output.replaceChildren();
+
+    try {
+        const response = await fetch('https://jsonplaceholder.typicode.com/users');
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        allUsers = await response.json();
+        renderUsers(allUsers.slice(0, 5));
+
+        searchInput.disabled = false;
+        message.className = 'api-status is-success';
+        message.textContent = `Berhasil memuat ${allUsers.length} data pengguna. Menampilkan 5 data teratas.`;
+    } catch (error) {
+        console.error('Fetch error:', error);
+        message.className = 'api-status is-error';
+        message.textContent = 'Gagal memuat data pengguna. Periksa koneksi internet Anda atau coba lagi nanti.';
+        btnRetry.hidden = false;
+    }
+}
+
+searchInput.addEventListener('input', () => {
+    const keyword = searchInput.value.toLowerCase().trim();
+
+    if (keyword === '') {
+        renderUsers(allUsers.slice(0, 5));
+        message.textContent = `Berhasil memuat ${allUsers.length} data pengguna. Menampilkan 5 data teratas.`;
+        message.className = 'api-status is-success';
+        return;
+    }
+
+    const filtered = allUsers.filter(user =>
+        user.name.toLowerCase().includes(keyword) ||
+        user.email.toLowerCase().includes(keyword)
+    );
+
+    renderUsers(filtered);
+    message.textContent = filtered.length > 0
+        ? `Ditemukan ${filtered.length} pengguna untuk kata kunci "${searchInput.value}".`
+        : `Tidak ada pengguna yang cocok dengan kata kunci "${searchInput.value}".`;
+    message.className = 'api-status';
+});
+
+if (output && message && btnRetry) {
+    btnRetry.addEventListener('click', loadUsers);
+    loadUsers();
+}
+
+async function contohPostUser() {
+    const bodyJSON = JSON.stringify({
+        name: 'Budi Santoso',
+        username: 'budi.s',
+        email: 'budi.s@borneo.ac.id'
+    });
+
+    try {
+        const response = await fetch('https://jsonplaceholder.typicode.com/users', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: bodyJSON
+        });
+
+        const hasil = await response.json();
+        console.log('POST berhasil, data dari server:', hasil);
+    } catch (error) {
+        console.error('POST gagal:', error);
+    }
+}

@@ -546,3 +546,86 @@ color: #fde68a;
     border-bottom: 1px dashed var(--color-border);
     font-size: 0.95rem;
 }
+
+/* Styling Web API Modul 7 */
+.api-status {
+    font-weight: 600;
+    margin-bottom: var(--space-md);
+    color: var(--color-muted);
+}
+
+.api-status.is-success {
+    color: #15803d;
+}
+
+.api-status.is-error {
+    color: #dc2626;
+}
+
+.user-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-md);
+}
+
+.user-card {
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-gold);
+    border-radius: var(--radius);
+    padding: var(--space-md) var(--space-lg);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.user-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(42, 30, 108, 0.12);
+}
+
+.user-card h3 {
+    font-size: 1.05rem;
+    margin-bottom: var(--space-xs);
+}
+
+.user-card p {
+    font-size: 0.9rem;
+    color: var(--color-muted);
+    word-break: break-word;
+}
+
+[data-theme="dark"] .api-status.is-success {
+    color: #4ade80;
+}
+
+[data-theme="dark"] .api-status.is-error {
+    color: #f87171;
+}
+
+#api-search {
+    width: 100%;
+    padding: 0.65rem var(--space-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+    font-family: inherit;
+    color: var(--color-text);
+    background-color: #ffffff;
+    margin-bottom: var(--space-md);
+}
+
+#api-search:disabled {
+    background-color: #f1f5f9;
+    color: var(--color-muted);
+    cursor: not-allowed;
+}
+
+[data-theme="dark"] #api-search {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+
+[data-theme="dark"] #api-search:disabled {
+    background-color: #1e293b;
+}
