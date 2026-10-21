@@ -7,7 +7,7 @@
 <title>SIPERKA - Sistem Pelaporan Kerusakan Kampus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="js/app.js"></script>
 </head>
@@ -17,215 +17,238 @@
 
 <header class="site-header">
     <div class="container header-container">
-    <div class="header-brand">
-        <img src="LOGO-UNIVERSITAS-BORNEO-TARAKAN-UBT-PUTIH-scaled.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo">
-        <div class="brand-text">
-            <h1>SIPERKA UBT</h1>
-            <p class="tagline">Sistem Pelaporan Kerusakan Fasilitas Kampus Universitas Borneo Tarakan</p>
+        <div class="header-brand">
+            <img src="LOGO-UNIVERSITAS-BORNEO-TARAKAN-UBT-PUTIH-scaled.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo" width="52" height="52">
+            <div class="brand-text">
+                <h1>SIPERKA UBT</h1>
+                <p class="tagline">Sistem Pelaporan Kerusakan Fasilitas Kampus Universitas Borneo Tarakan</p>
+            </div>
         </div>
-    </div>
 
-    <div class="header-actions" style="display: flex; align-items: center; gap: 1rem;">
-        <nav aria-label="Navigasi Utama" class="main-nav">
-            <ul>
-            <li><a href="#alur-layanan">Alur Layanan</a></li>
-            <li><a href="#data-pengguna">Data Pengguna</a></li>
-            <li><a href="inventaris.html">Katalog Fasilitas</a></li>
-            <li><a href="#form-lapor">Formulir Lapor</a></li>
-            <li><a href="#bantuan">Pusat Bantuan</a></li>
-            </ul>
-        </nav>
-        <button id="theme-button" type="button" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Ganti Tema</button>
-    </div>
+        <div class="header-actions">
+            <nav aria-label="Navigasi Utama" class="main-nav">
+                <ul>
+                    <li><a href="#alur-layanan">Alur Layanan</a></li>
+                    <li><a href="#data-pengguna">Data Pengguna</a></li>
+                    <li><a href="inventaris.html">Katalog Fasilitas</a></li>
+                    <li><a href="#form-lapor">Formulir Lapor</a></li>
+                    <li><a href="#bantuan">Pusat Bantuan</a></li>
+                </ul>
+            </nav>
+            <button id="theme-button" type="button" class="btn btn-theme" aria-pressed="false">Mode Gelap</button>
+        </div>
     </div>
 </header>
 
 <main id="konten-utama" class="container">
 
-    <section class="hero-showcase">
-    <div class="hero-text">
-        <h2 class="hero-heading">Layanan Cepat Tanggap Sarpras UBT</h2>
-        <p class="hero-desc">Platform digital terpadu sivitas akademika Universitas Borneo Tarakan untuk melaporkan sarana dan prasarana kampus yang membutuhkan perbaikan.</p>
-        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-            <a href="#form-lapor" class="btn btn-primary">Kirim Laporan Kerusakan</a>
-            <a href="inventaris.html" class="btn btn-secondary">Lihat Katalog Fasilitas</a>
+    <section class="hero-showcase" aria-labelledby="judul-hero">
+        <div class="hero-text">
+            <p class="section-kicker">Unit Penunjang Akademik &amp; Sarpras UBT</p>
+            <h2 id="judul-hero" class="hero-heading">Layanan Cepat Tanggap Sarana dan Prasarana Kampus</h2>
+            <p class="hero-desc">Kanal resmi sivitas akademika Universitas Borneo Tarakan untuk melaporkan kerusakan fasilitas ruang kuliah, laboratorium, dan utilitas gedung secara terdata.</p>
+            <div class="hero-actions">
+                <a href="#form-lapor" class="btn btn-primary">Buat Laporan Kerusakan</a>
+                <a href="inventaris.html" class="btn btn-secondary">Buka Katalog Inventaris</a>
+            </div>
         </div>
-    </div>
-    <figure class="hero-media-box">
-        <img src="Kampus-UBT-Pantai-Amal-17062026.webp" alt="Gedung Kampus Universitas Borneo Tarakan" class="hero-img">
-    </figure>
+        <figure class="hero-media-box">
+            <img src="Kampus-UBT-Pantai-Amal-17062026.webp" alt="Gedung Kampus Universitas Borneo Tarakan Pantai Amal" class="hero-img" width="640" height="400">
+            <figcaption class="hero-caption">Gedung Rektorat dan Kawasan Akademik Kampus Pantai Amal, Kota Tarakan.</figcaption>
+        </figure>
     </section>
 
-    <section id="alur-layanan" class="section-block">
-    <div class="section-header">
-        <h2>Alur Penanganan dan Fasilitas</h2>
-        <p>Prosedur standar penanganan kerusakan sarana prasarana penunjang kegiatan perkuliahan dan laboratorium.</p>
-    </div>
+    <section id="alur-layanan" class="section-block" aria-labelledby="judul-alur">
+        <div class="section-header">
+            <h2 id="judul-alur">Alur Penanganan dan Ruang Lingkup Fasilitas</h2>
+            <p>Prosedur operasional standar penanganan aduan kerusakan fasilitas perkuliahan dan laboratorium.</p>
+        </div>
 
-    <div class="cards-grid">
-        <article class="card">
-        <h3>Tahapan Penanganan Aduan</h3>
-        <ol>
-            <li><strong>Pelaporan Mandiri:</strong> Pengguna mengisi formulir data kerusakan beserta lokasi detail.</li>
-            <li><strong>Verifikasi Unit Kerja:</strong> Tim Sarpras melakukan inspeksi fisik 1x24 jam kerja.</li>
-            <li><strong>Tindakan Perbaikan:</strong> Teknisi menangani kerusakan berdasarkan tingkat urgensi.</li>
-            <li><strong>Penyelesaian:</strong> Status pembaruan dikonfirmasi kepada pelapor melalui email.</li>
-        </ol>
-        </article>
+        <div class="workflow-layout">
+            <article class="workflow-main">
+                <h3>Tahapan Penanganan Aduan</h3>
+                <ol class="workflow-steps">
+                    <li>
+                        <strong>1. Pelaporan Mandiri:</strong> Pelapor mengisi formulir kerusakan disertai rincian gedung, ruang, dan tingkat urgensi.
+                    </li>
+                    <li>
+                        <strong>2. Verifikasi Unit Kerja:</strong> Tim Sarpras melakukan pengecekan fisik di lokasi maksimal 1x24 jam kerja.
+                    </li>
+                    <li>
+                        <strong>3. Tindakan Perbaikan:</strong> Teknisi menangani perbaikan sesuai tingkat keparahan dan ketersediaan suku cadang.
+                    </li>
+                    <li>
+                        <strong>4. Konfirmasi Penyelesaian:</strong> Status perbaikan diperbarui dan dikonfirmasi ke email resmi pelapor.
+                    </li>
+                </ol>
+            </article>
 
-        <article class="card">
-        <h3>Ruang Lingkup Fasilitas</h3>
-        <ul>
-            <li><strong>Ruang Kuliah:</strong> AC, LCD proyektor, kursi perkuliahan, dan papan tulis.</li>
-            <li><strong>Laboratorium:</strong> Kelistrikan mesin, jalur kabel LAN, dan stopkontak praktikum.</li>
-            <li><strong>Sanitasi & Umum:</strong> Kran air, pintu kamar mandi, wastafel, dan lampu koridor.</li>
-        </ul>
-        </article>
+            <div class="workflow-side">
+                <article class="scope-box">
+                    <h3>Cakupan Fasilitas Kampus</h3>
+                    <dl class="scope-list">
+                        <div>
+                            <dt>Ruang Kuliah</dt>
+                            <dd>Pendingin ruangan (AC), proyektor LCD, meja-kursi kuliah, dan papan tulis.</dd>
+                        </div>
+                        <div>
+                            <dt>Laboratorium</dt>
+                            <dd>Instalasi kelistrikan meja praktikum, jaringan LAN, dan perangkat praktikum.</dd>
+                        </div>
+                        <div>
+                            <dt>Sanitasi &amp; Umum</dt>
+                            <dd>Instalasi air bersih, kamar mandi, wastafel, pintu ruangan, dan penerangan koridor.</dd>
+                        </div>
+                    </dl>
+                </article>
 
-        <article class="card">
-        <h3>Prioritas Tanggap Darurat</h3>
-        <p>Laporan yang berkaitan dengan risiko keselamatan seperti kebocoran gas lab dan korsleting gardu listrik akan ditangani dalam waktu kurang dari 2 jam kerja.</p>
-        </article>
-    </div>
+                <aside class="emergency-callout" aria-label="Prioritas Tanggap Darurat">
+                    <h3>Prioritas Tanggap Darurat (&lt; 2 Jam Kerja)</h3>
+                    <p>Laporan yang menyangkut keselamatan langsung, seperti korsleting panel listrik atau kebocoran instalasi laboratorium, ditangani langsung dalam waktu kurang dari 2 jam kerja.</p>
+                </aside>
+            </div>
+        </div>
     </section>
 
     <section id="data-pengguna" class="section-block api-section" aria-labelledby="judul-data-pengguna">
-    <div class="section-header">
-        <h2 id="judul-data-pengguna">Data Pengguna (Web API)</h2>
-        <p>Data pengguna diambil secara asinkron dari REST API menggunakan Fetch API dan async/await.</p>
-    </div>
+        <div class="section-header">
+            <h2 id="judul-data-pengguna">Direktori Pengguna Terdaftar (Web API)</h2>
+            <p>Data pengguna dimuat secara asinkron menggunakan Fetch API dengan penanganan status muat, kosong, dan galat.</p>
+        </div>
 
-    <input type="search" id="api-search" placeholder="Cari nama atau email pengguna..." aria-label="Cari pengguna" autocomplete="off" disabled>
+        <div class="api-toolbar">
+            <label for="api-search" class="sr-only">Cari nama atau email pengguna</label>
+            <input type="search" id="api-search" placeholder="Cari nama atau email pengguna..." autocomplete="off" disabled>
+            <button type="button" id="btn-retry" class="btn btn-primary" hidden>Muat Ulang Data</button>
+        </div>
 
-    <p id="api-message" class="api-status" role="status" aria-live="polite"></p>
+        <p id="api-message" class="api-status" role="status" aria-live="polite">Memuat data pengguna...</p>
 
-    <button type="button" id="btn-retry" class="btn btn-primary" hidden>Coba Lagi</button>
-
-    <ul id="api-output" class="user-list"></ul>
+        <ul id="api-output" class="user-list" aria-live="polite"></ul>
     </section>
 
-    <section id="form-lapor" class="section-block form-section">
-    <div class="section-header">
-        <h2>Formulir Pelaporan Kerusakan Fasilitas</h2>
-        <p>Lengkapi formulir berikut secara valid agar teknisi dapat meninjau lokasi dengan tepat.</p>
-    </div>
-
-<form id="lapor-form" action="#" method="post" enctype="multipart/form-data" class="lapor-form" novalidate>
-        <fieldset>
-        <legend>Identitas Pelapor</legend>
-        <div class="form-grid">
-            <div class="form-group">
-            <label for="nama-pelapor">Nama Lengkap:</label>
-            <input type="text" id="nama-pelapor" name="nama_pelapor" placeholder="Contoh: Rizki Ramadhan" required minlength="3">
-            <span class="error-message" id="error-nama_pelapor" aria-live="polite"></span>
-            </div>
-
-            <div class="form-group">
-            <label for="identitas-nomor">NPM:</label>
-            <input type="text" id="identitas-nomor" name="identitas_nomor" placeholder="Contoh: 2440302..." required>
-            <span class="error-message" id="error-identitas_nomor" aria-live="polite"></span>
-            </div>
-
-            <div class="form-group form-span-full">
-            <label for="email-pelapor">Email Sivitas UBT:</label>
-            <input type="email" id="email-pelapor" name="email_pelapor" placeholder="nama@borneo.ac.id" required>
-            <span class="error-message" id="error-email_pelapor" aria-live="polite"></span>
-            </div>
+    <section id="form-lapor" class="section-block form-section" aria-labelledby="judul-form-lapor">
+        <div class="section-header">
+            <h2 id="judul-form-lapor">Formulir Pelaporan Kerusakan Fasilitas</h2>
+            <p>Isi seluruh kolom bertanda wajib secara akurat agar teknisi dapat langsung menuju lokasi fasilitas.</p>
         </div>
-        </fieldset>
 
-        <fieldset>
-        <legend>Detail Kerusakan Fasilitas</legend>
-        <div class="form-grid">
-            <div class="form-group">
-            <label for="kategori-fasilitas">Kategori Kerusakan:</label>
-            <select id="kategori-fasilitas" name="kategori_fasilitas" required>
-                <option value="">-- Pilih Kategori --</option>
-                <option value="kelistrikan">Kelistrikan & Penerangan</option>
-                <option value="elektronik">Peralatan Elektronik (AC / Proyektor)</option>
-                <option value="furnitur">Furnitur (Meja / Kursi / Lemari)</option>
-                <option value="sanitasi">Sanitasi & Plumbing (Toilet / Air)</option>
-                <option value="jaringan">Infrastruktur Komputer / Jaringan</option>
-            </select>
-            <span class="error-message" id="error-kategori_fasilitas" aria-live="polite"></span>
+        <form id="lapor-form" action="#" method="post" enctype="multipart/form-data" class="lapor-form" novalidate>
+            <fieldset>
+                <legend>Identitas Pelapor</legend>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="nama-pelapor">Nama Lengkap</label>
+                        <input type="text" id="nama-pelapor" name="nama_pelapor" placeholder="Contoh: Rizki Ramadhan" required minlength="3" maxlength="100">
+                        <span class="error-message" id="error-nama_pelapor" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="identitas-nomor">NPM / NIP</label>
+                        <input type="text" id="identitas-nomor" name="identitas_nomor" placeholder="Contoh: 2440302001" required>
+                        <span class="error-message" id="error-identitas_nomor" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-group form-span-full">
+                        <label for="email-pelapor">Email Sivitas UBT</label>
+                        <input type="email" id="email-pelapor" name="email_pelapor" placeholder="nama@borneo.ac.id" required>
+                        <span class="error-message" id="error-email_pelapor" aria-live="polite"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Detail Kerusakan Fasilitas</legend>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="kategori-fasilitas">Kategori Kerusakan</label>
+                        <select id="kategori-fasilitas" name="kategori_fasilitas" required>
+                            <option value="">Pilih Kategori Fasilitas</option>
+                            <option value="kelistrikan">Kelistrikan &amp; Penerangan</option>
+                            <option value="elektronik">Peralatan Elektronik (AC / Proyektor)</option>
+                            <option value="furnitur">Furnitur (Meja / Kursi / Lemari)</option>
+                            <option value="sanitasi">Sanitasi &amp; Plumbing (Toilet / Air)</option>
+                            <option value="jaringan">Infrastruktur Komputer / Jaringan</option>
+                        </select>
+                        <span class="error-message" id="error-kategori_fasilitas" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tingkat-urgensi">Tingkat Urgensi Kerusakan</label>
+                        <select id="tingkat-urgensi" name="tingkat_urgensi" required>
+                            <option value="">Pilih Tingkat Urgensi</option>
+                            <option value="rendah">Rendah (Kerusakan minor, perkuliahan tetap berjalan)</option>
+                            <option value="sedang">Sedang (Sebagian kegiatan perkuliahan terhambat)</option>
+                            <option value="tinggi">Tinggi (Kritis, fasilitas tidak dapat digunakan)</option>
+                        </select>
+                        <span class="error-message" id="error-tingkat_urgensi" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="jumlah-fasilitas">Jumlah Unit Rusak</label>
+                        <input type="number" id="jumlah-fasilitas" name="jumlah_fasilitas" placeholder="Contoh: 2" required min="1">
+                        <span class="error-message" id="error-jumlah_fasilitas" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lokasi-gedung">Lokasi Fasilitas (Gedung / Lantai / Ruang)</label>
+                        <input type="text" id="lokasi-gedung" name="lokasi_gedung" placeholder="Contoh: Gedung SBSN, Lab Komputer 1" required>
+                        <span class="error-message" id="error-lokasi_gedung" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tanggal-ditemukan">Tanggal Ditemukan</label>
+                        <input type="date" id="tanggal-ditemukan" name="tanggal_ditemukan" required>
+                        <span class="error-message" id="error-tanggal_ditemukan" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-group form-span-full">
+                        <label for="bukti-kerusakan">Unggah Bukti Foto (Opsional)</label>
+                        <input type="file" id="bukti-kerusakan" name="bukti_kerusakan" accept="image/*,video/*">
+                        <span class="form-help">Format gambar atau video singkat untuk membantu identifikasi awal teknisi.</span>
+                    </div>
+
+                    <div class="form-group form-span-full">
+                        <label for="deskripsi-laporan">Uraian Masalah dan Ciri Kerusakan</label>
+                        <textarea id="deskripsi-laporan" name="deskripsi_laporan" rows="4" placeholder="Jelaskan kondisi alat atau gejala kerusakan yang ditemukan..." required></textarea>
+                        <span class="error-message" id="error-deskripsi_laporan" aria-live="polite"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Kirim Laporan Kerusakan</button>
+                <button type="reset" class="btn btn-secondary">Reset Formulir</button>
             </div>
 
-            <div class="form-group">
-            <label for="tingkat-urgensi">Tingkat Urgensi Kerusakan:</label>
-            <select id="tingkat-urgensi" name="tingkat_urgensi" required>
-                <option value="">-- Pilih Urgensi --</option>
-                <option value="rendah">Rendah (Kerusakan minor, KBM tetap jalan)</option>
-                <option value="sedang">Sedang (Sebagian aktivitas perkuliahan terhambat)</option>
-                <option value="tinggi">Tinggi (Kritis, fasilitas tidak dapat dipakai)</option>
-            </select>
-            <span class="error-message" id="error-tingkat_urgensi" aria-live="polite"></span>
+            <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+            <div id="preview-data" class="preview-area" hidden>
+                <h3>Pratinjau Data Laporan</h3>
+                <ul id="preview-list" class="preview-list"></ul>
             </div>
-
-            <div class="form-group">
-            <label for="jumlah-fasilitas">Jumlah Fasilitas Rusak:</label>
-            <input type="number" id="jumlah-fasilitas" name="jumlah_fasilitas" placeholder="Contoh: 2" required min="1">
-            <span class="error-message" id="error-jumlah_fasilitas" aria-live="polite"></span>
-            </div>
-
-            <div class="form-group">
-            <label for="lokasi-gedung">Lokasi Fasilitas (Gedung / Lantai / Ruang):</label>
-            <input type="text" id="lokasi-gedung" name="lokasi_gedung" placeholder="Contoh: Gedung SBSN, Lab Komputer 1" required>
-            <span class="error-message" id="error-lokasi_gedung" aria-live="polite"></span>
-            </div>
-
-            <div class="form-group">
-            <label for="tanggal-ditemukan">Tanggal Ditemukan:</label>
-            <input type="date" id="tanggal-ditemukan" name="tanggal_ditemukan" required>
-            <span class="error-message" id="error-tanggal_ditemukan" aria-live="polite"></span>
-            </div>
-
-            <div class="form-group form-span-full">
-            <label for="bukti-kerusakan">Unggah Bukti Foto (Opsional):</label>
-            <input type="file" id="bukti-kerusakan" name="bukti_kerusakan" accept="image/*,video/*">
-            </div>
-
-            <div class="form-group form-span-full">
-            <label for="deskripsi-laporan">Uraian Masalah dan Ciri Kerusakan:</label>
-            <textarea id="deskripsi-laporan" name="deskripsi_laporan" rows="4" placeholder="Jelaskan kondisi alat..." required></textarea>
-            <span class="error-message" id="error-deskripsi_laporan" aria-live="polite"></span>
-            </div>
-        </div>
-        </fieldset>
-
-        <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Kirim Laporan Kerusakan</button>
-        <button type="reset" class="btn btn-secondary">Batal / Reset Form</button>
-        </div>
-        
-        <!-- Status & Preview Area -->
-        <p id="form-status" style="margin-top: 15px; font-weight: 600;"></p>
-        <div id="preview-data" class="preview-area" style="display: none; margin-top: 20px; padding: 15px; border: 1px solid var(--color-border); border-radius: var(--radius); background-color: var(--color-bg);">
-            <h3 style="margin-bottom: 10px;">Pratinjau Data Laporan</h3>
-            <ul id="preview-list" style="list-style: none; padding-left: 0;"></ul>
-        </div>
-    </form>
+        </form>
     </section>
 
-    <section id="bantuan" class="section-block assistance-section">
-    <div class="section-header">
-        <h2>Pusat Bantuan & Kontak Unit Sarpras</h2>
-        <p>Hubungi kontak resmi berikut apabila Anda menemukan kondisi bahaya darurat di lingkungan kampus:</p>
-    </div>
-    
-    <address class="contact-box">
-        <strong>Sub-Bagian Rumah Tangga dan Sarana Prasarana (Sarpras) UBT</strong><br>
-        Gedung Rektorat Lantai 1, Kampus Universitas Borneo Tarakan<br>
-        Jl. Amal Lama No. 1, Kota Tarakan, Kalimantan Utara<br>
-        <span>Telepon Darurat: <strong>(0551) 2052555</strong></span><br>
-        <span>Email: <a href="mailto:sarpras@borneo.ac.id">sarpras@borneo.ac.id</a></span>
-    </address>
+    <section id="bantuan" class="section-block assistance-section" aria-labelledby="judul-bantuan">
+        <div class="section-header">
+            <h2 id="judul-bantuan">Pusat Bantuan &amp; Kontak Unit Sarpras</h2>
+            <p>Hubungi kontak resmi berikut apabila Anda menemukan kondisi bahaya darurat di lingkungan kampus.</p>
+        </div>
+
+        <address class="contact-box">
+            <strong>Sub-Bagian Rumah Tangga dan Sarana Prasarana (Sarpras) UBT</strong><br>
+            Gedung Rektorat Lantai 1, Kampus Universitas Borneo Tarakan<br>
+            Jl. Amal Lama No. 1, Kota Tarakan, Kalimantan Utara<br>
+            <span>Telepon Darurat: <strong>(0551) 2052555</strong></span><br>
+            <span>Email Resmi: <a href="mailto:sarpras@borneo.ac.id">sarpras@borneo.ac.id</a></span>
+        </address>
     </section>
 
 </main>
 
 <footer class="site-footer">
     <div class="container">
-    <p>&copy; 2026 SIPERKA - Proyek Individu Praktikum Pemrograman Web (OBE). Jurusan Teknik Komputer, Fakultas Teknik, Universitas Borneo Tarakan.</p>
+        <p>&copy; 2026 SIPERKA UBT. Proyek Praktikum Pemrograman Web (OBE), Program Studi Sarjana Teknik Komputer, Fakultas Teknik, Universitas Borneo Tarakan.</p>
     </div>
 </footer>
 

@@ -1,0 +1,12 @@
+{
+    "name": "laptop/pemweb-obe",
+    "authors": [
+        {
+            "name": "Rizki Ramadhan",
+            "email": "ffml.madan@gmail.com"
+        }
+    ],
+    "require": {
+        "vlucas/phpdotenv": "^5.7"
+    }
+}
