@@ -6,6 +6,39 @@ declare(strict_types=1);
  * Menggunakan vlucas/phpdotenv bila folder vendor sudah terinstal,
  * atau parser sederhana sebagai fallback lokal.
  */
+function normalisasiKunciEnv(string $key): string
+{
+    return strtoupper(trim($key));
+}
+
+function ambilNilaiEnv(string $key): string
+{
+    $normalized = normalisasiKunciEnv($key);
+
+    if (array_key_exists($normalized, $_ENV)) {
+        return (string) $_ENV[$normalized];
+    }
+
+    foreach ($_ENV as $existingKey => $existingValue) {
+        if (normalisasiKunciEnv((string) $existingKey) === $normalized) {
+            return (string) $existingValue;
+        }
+    }
+
+    $fromGetenv = getenv($normalized);
+    if ($fromGetenv !== false) {
+        return (string) $fromGetenv;
+    }
+
+    foreach ($_SERVER as $existingKey => $existingValue) {
+        if (normalisasiKunciEnv((string) $existingKey) === $normalized) {
+            return (string) $existingValue;
+        }
+    }
+
+    return '';
+}
+
 function muatEnv(string $baseDir): void
 {
     $autoloadPath = $baseDir . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
@@ -34,7 +67,7 @@ function muatEnv(string $baseDir): void
             continue;
         }
         [$key, $value] = explode('=', $trimmed, 2);
-        $key = trim($key);
+        $key = normalisasiKunciEnv($key);
         $value = trim($value, " \t\n\r\0\x0B\"'");
         if ($key !== '' && !array_key_exists($key, $_ENV)) {
             $_ENV[$key] = $value;
