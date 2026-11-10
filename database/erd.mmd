@@ -1,0 +1,92 @@
+erDiagram
+    users {
+        BIGINT id PK
+        VARCHAR nama
+        VARCHAR nomor_induk UK "NULL"
+        VARCHAR email UK
+        VARCHAR password_hash
+        ENUM role "admin | teknisi"
+        ENUM status_akun "aktif | nonaktif"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    alat {
+        BIGINT id PK
+        VARCHAR kode_inventaris UK "NULL"
+        VARCHAR nama
+        ENUM kategori
+        INT jumlah
+        ENUM kondisi "Baik | Perlu Cek | Rusak"
+        VARCHAR lokasi
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    laporan_kerusakan {
+        BIGINT id PK
+        BIGINT alat_id FK "NULL"
+        VARCHAR nama_pelapor
+        VARCHAR identitas_nomor "NPM/NIP"
+        VARCHAR email_pelapor
+        ENUM kategori_fasilitas
+        ENUM tingkat_urgensi
+        SMALLINT jumlah_fasilitas
+        VARCHAR lokasi_gedung
+        DATE tanggal_ditemukan
+        VARCHAR bukti_kerusakan "NULL"
+        TEXT deskripsi_laporan
+        ENUM status
+        BIGINT diverifikasi_oleh FK "NULL, admin"
+        DATETIME diverifikasi_pada "NULL"
+        TEXT catatan_verifikasi "NULL"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    keahlian {
+        INT id PK
+        VARCHAR nama UK
+        VARCHAR deskripsi "NULL"
+        TIMESTAMP created_at
+    }
+
+    teknisi_keahlian {
+        BIGINT teknisi_id PK,FK
+        INT keahlian_id PK,FK
+        TIMESTAMP created_at
+    }
+
+    penugasan_teknisi {
+        BIGINT id PK
+        BIGINT laporan_id FK
+        BIGINT teknisi_id FK "teknisi"
+        BIGINT ditugaskan_oleh FK "admin"
+        DATETIME ditugaskan_pada
+        ENUM status_pekerjaan
+        TEXT catatan_penugasan "NULL"
+        TINYINT aktif_flag "generated"
+        TIMESTAMP updated_at
+    }
+
+    riwayat_status_laporan {
+        BIGINT id PK
+        BIGINT laporan_id FK
+        BIGINT penugasan_id FK "NULL"
+        ENUM status_lama "NULL"
+        ENUM status_baru
+        BIGINT diubah_oleh FK "NULL"
+        TEXT catatan "NULL"
+        TIMESTAMP created_at
+    }
+
+    alat               |o--o{ laporan_kerusakan      : "dirujuk (opsional)"
+    users              |o--o{ laporan_kerusakan      : "memverifikasi (admin)"
+    users              ||--o{ teknisi_keahlian       : "memiliki (teknisi)"
+    keahlian           ||--o{ teknisi_keahlian       : "dimiliki"
+    laporan_kerusakan  ||--o{ penugasan_teknisi      : "ditugaskan"
+    users              ||--o{ penugasan_teknisi      : "mengerjakan (teknisi)"
+    users              ||--o{ penugasan_teknisi      : "menugaskan (admin)"
+    laporan_kerusakan  ||--o{ riwayat_status_laporan : "berriwayat"
+    penugasan_teknisi  |o--o{ riwayat_status_laporan : "terkait (opsional)"
+    users              |o--o{ riwayat_status_laporan : "mengubah (opsional)"

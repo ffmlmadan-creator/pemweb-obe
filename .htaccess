@@ -1,0 +1,41 @@
+# =====================================================================
+# SIPERKA - Pengamanan akses file melalui web server (Apache)
+# ---------------------------------------------------------------------
+# Aturan ini hanya membatasi akses LANGSUNG melalui browser/HTTP.
+# File PHP di config/, vendor/, dan database/ tetap dapat dimuat oleh
+# aplikasi melalui require/include karena PHP membacanya dari disk,
+# bukan melalui HTTP.
+# =====================================================================
+
+# 1. Matikan directory listing (Index of /...)
+Options -Indexes
+
+# 2. Blokir file sensitif berdasarkan nama file
+#    - Semua dotfile: .env, .env.*, .gitignore, .htaccess, dll.
+#    - File manifest Composer
+#    - File dump/log/backup yang tidak boleh terbuka ke publik
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^composer\.(json|lock)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|log|bak|ini|sh|lock)$">
+    Require all denied
+</FilesMatch>
+
+# 3. Blokir direktori internal (beserta seluruh isinya)
+#    .git/, .postman/, vendor/, config/, database/
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(vendor|config|database)(/|$) - [F,L]
+</IfModule>
+
+# Cadangan bila mod_rewrite tidak aktif
+<IfModule !mod_rewrite.c>
+    RedirectMatch 404 /\.
+    RedirectMatch 404 /(vendor|config|database)(/|$)
+</IfModule>

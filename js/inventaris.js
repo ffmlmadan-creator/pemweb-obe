@@ -1,25 +1,8 @@
-import {
-    initThemeToggle,
-    ringkasInventaris,
-    cariAlatById,
-    formatRingkasanAlat
-} from './utils.js';
+import { initThemeToggle, ringkasInventaris, formatRingkasanAlat } from './utils.js';
 
 initThemeToggle();
 
-const inventaris = [
-    { id: 1, nama: 'AC Split Daikin 2 PK', kategori: 'Elektronik', jumlah: 6, kondisi: 'Baik', lokasi: 'Gedung Kuliah Bersama' },
-    { id: 2, nama: 'Proyektor LCD Epson', kategori: 'Elektronik', jumlah: 4, kondisi: 'Perlu Cek', lokasi: 'Gedung SBSN' },
-    { id: 3, nama: 'PC Desktop Lab Komputer', kategori: 'Komputer', jumlah: 25, kondisi: 'Baik', lokasi: 'Gedung Fakultas Teknik' },
-    { id: 4, nama: 'Router Wi-Fi MikroTik', kategori: 'Jaringan', jumlah: 5, kondisi: 'Baik', lokasi: 'Gedung UPT TIK' },
-    { id: 5, nama: 'Kursi Kuliah Lipat', kategori: 'Furnitur', jumlah: 40, kondisi: 'Perlu Cek', lokasi: 'Gedung Kuliah Bersama' },
-    { id: 6, nama: 'Lampu LED Koridor 18W', kategori: 'Kelistrikan', jumlah: 12, kondisi: 'Perlu Cek', lokasi: 'Gedung Rektorat' },
-    { id: 7, nama: 'Switch Hub Cisco 24 Port', kategori: 'Jaringan', jumlah: 3, kondisi: 'Baik', lokasi: 'Gedung SBSN' },
-    { id: 8, nama: 'Papan Tulis Whiteboard', kategori: 'Furnitur', jumlah: 8, kondisi: 'Baik', lokasi: 'Gedung Fakultas Teknik' },
-    { id: 9, nama: 'Stopkontak Kabel Roll', kategori: 'Kelistrikan', jumlah: 15, kondisi: 'Baik', lokasi: 'Gedung Fakultas Teknik' },
-    { id: 10, nama: 'Dispenser Air Galon', kategori: 'Sanitasi', jumlah: 2, kondisi: 'Perlu Cek', lokasi: 'Gedung Rektorat' }
-];
-
+let inventaris = []; // Data kini dinamis dari database
 const daftarAlatContainer = document.querySelector('#daftar-alat');
 const tombolFilter = document.querySelectorAll('[data-filter]');
 const inputCari = document.querySelector('#input-cari');
@@ -37,6 +20,51 @@ const tombolTutupDialog = document.querySelector('#tutup-dialog');
 
 let kondisiTerpilih = 'Semua';
 
+// D.6 Integrasi Frontend: Load List dari API
+async function loadAlat() {
+    try {
+        if (katalogStatus) katalogStatus.textContent = 'Memuat data dari server...';
+        
+        const response = await fetch('/pemweb-obe/api/alats.php');
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+        
+        const result = await response.json();
+        inventaris = result.data || [];
+        
+        renderRingkasan();
+        perbaruiTampilan();
+    } catch (error) {
+        console.error('Fetch error:', error);
+        if (katalogStatus) {
+            katalogStatus.className = 'api-status is-error';
+            katalogStatus.textContent = 'Gagal memuat data dari database. Pastikan server Laragon berjalan.';
+        }
+    }
+}
+
+// D.6 Integrasi Frontend: Delete dengan Confirmation
+async function hapusAlat(id) {
+    if (!confirm('Hapus data fasilitas ini secara permanen?')) return;
+
+    try {
+        const response = await fetch(`/pemweb-obe/api/alats.php?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json' }
+        });
+
+        if (response.status === 204) {
+            alert('Data berhasil dihapus!');
+            await loadAlat(); // Refresh data setelah hapus
+            return;
+        }
+
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error ?? `HTTP ${response.status}`);
+    } catch (error) {
+        alert('Gagal menghapus data: ' + error.message);
+    }
+}
+
 function renderRingkasan() {
     const ringkasan = ringkasInventaris(inventaris);
     if (statJenis) statJenis.textContent = `${ringkasan.jenisAlat} Jenis`;
@@ -52,13 +80,10 @@ function renderItems(items, totalTersaring) {
         const tdKosong = document.createElement('td');
         tdKosong.colSpan = 7;
         tdKosong.className = 'td-empty';
-        tdKosong.textContent = 'Tidak ada fasilitas atau alat yang cocok dengan kriteria pencarian.';
+        tdKosong.textContent = 'Tidak ada fasilitas atau alat yang ditemukan di database.';
         trKosong.append(tdKosong);
         daftarAlatContainer.append(trKosong);
-
-        if (katalogStatus) {
-            katalogStatus.textContent = 'Menampilkan 0 hasil pencarian.';
-        }
+        if (katalogStatus) katalogStatus.textContent = 'Menampilkan 0 hasil pencarian.';
         return;
     }
 
@@ -89,20 +114,31 @@ function renderItems(items, totalTersaring) {
 
         const tdAksi = document.createElement('td');
         tdAksi.className = 'td-aksi';
+        
         const btnDetail = document.createElement('button');
         btnDetail.type = 'button';
         btnDetail.className = 'btn btn-primary btn-compact';
         btnDetail.dataset.action = 'detail';
         btnDetail.dataset.id = String(item.id);
         btnDetail.textContent = 'Detail';
-        tdAksi.append(btnDetail);
+
+        const btnHapus = document.createElement('button');
+        btnHapus.type = 'button';
+        btnHapus.className = 'btn btn-secondary btn-compact';
+        btnHapus.style.marginLeft = '0.3rem';
+        btnHapus.dataset.action = 'hapus';
+        btnHapus.dataset.id = String(item.id);
+        btnHapus.textContent = 'Hapus';
+        
+        tdAksi.append(btnDetail, btnHapus);
 
         tr.append(tdNo, tdNama, tdKategori, tdLokasi, tdKondisi, tdJumlah, tdAksi);
         daftarAlatContainer.append(tr);
     });
 
     if (katalogStatus) {
-        katalogStatus.textContent = `Menampilkan ${items.length} dari ${totalTersaring} data fasilitas.`;
+        katalogStatus.className = 'api-status is-success';
+        katalogStatus.textContent = `Berhasil memuat ${items.length} dari ${totalTersaring} data fasilitas.`;
     }
 }
 
@@ -174,26 +210,25 @@ tombolFilter.forEach(button => {
 inputCari.addEventListener('input', perbaruiTampilan);
 
 daftarAlatContainer.addEventListener('click', event => {
-    const tombol = event.target.closest('button[data-action="detail"]');
-    if (!tombol) return;
+    const btnDetail = event.target.closest('button[data-action="detail"]');
+    const btnHapus = event.target.closest('button[data-action="hapus"]');
 
-    const idAlat = Number(tombol.dataset.id);
-    const dataAlat = cariAlatById(inventaris, idAlat);
+    if (btnDetail) {
+        const idAlat = Number(btnDetail.dataset.id);
+        const dataAlat = inventaris.find(item => item.id === idAlat);
+        if (dataAlat) bukaDialogDetail(dataAlat);
+    }
 
-    if (dataAlat) {
-        bukaDialogDetail(dataAlat);
+    if (btnHapus) {
+        const idAlat = Number(btnHapus.dataset.id);
+        hapusAlat(idAlat);
     }
 });
 
 if (tombolTutupDialog && dialogDetail) {
-    tombolTutupDialog.addEventListener('click', () => {
-        dialogDetail.close();
-    });
-
+    tombolTutupDialog.addEventListener('click', () => dialogDetail.close());
     dialogDetail.addEventListener('click', event => {
-        if (event.target === dialogDetail) {
-            dialogDetail.close();
-        }
+        if (event.target === dialogDetail) dialogDetail.close();
     });
 }
 
@@ -201,10 +236,9 @@ const savedLimit = localStorage.getItem('siperka_item_limit') ?? '5';
 selectLimit.value = savedLimit;
 
 selectLimit.addEventListener('change', event => {
-    const limitBaru = event.target.value;
-    localStorage.setItem('siperka_item_limit', limitBaru);
+    localStorage.setItem('siperka_item_limit', event.target.value);
     perbaruiTampilan();
 });
 
-renderRingkasan();
-perbaruiTampilan();
+// Jalankan fetch data saat halaman pertama dimuat
+loadAlat();
