@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Katalog Inventaris Sarana dan Prasarana Fasilitas Kampus Universitas Borneo Tarakan.">
 <title>Katalog Fasilitas - SIPERKA UBT</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="js/inventaris.js"></script>
 </head>
@@ -18,7 +21,7 @@
 <header class="site-header">
     <div class="container header-container">
         <div class="header-brand">
-            <img src="LOGO-UNIVERSITAS-BORNEO-TARAKAN-UBT-PUTIH-scaled.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo" width="52" height="52">
+            <img src="assets/logo-ubt-104.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo" width="52" height="52" decoding="async">
             <div class="brand-text">
                 <h1>SIPERKA UBT</h1>
                 <p class="tagline">Sistem Pelaporan Kerusakan Fasilitas Kampus Universitas Borneo Tarakan</p>
@@ -65,13 +68,26 @@
 
         <div class="catalog-controls">
             <div class="catalog-search">
-                <label for="input-cari" class="sr-only">Cari fasilitas, kategori, atau lokasi gedung</label>
-                <input type="search" id="input-cari" placeholder="Cari nama fasilitas, kategori, atau lokasi gedung..." autocomplete="off">
+                <label for="input-cari" class="sr-only">Cari kode, nama fasilitas, kategori, atau lokasi gedung</label>
+                <input type="search" id="input-cari" placeholder="Cari kode, nama, kategori, atau lokasi..." autocomplete="off">
             </div>
             <div class="catalog-filters" role="group" aria-label="Filter kondisi fasilitas">
                 <button type="button" class="btn btn-secondary is-active" data-filter="Semua" aria-pressed="true">Semua</button>
                 <button type="button" class="btn btn-secondary" data-filter="Baik" aria-pressed="false">Kondisi Baik</button>
                 <button type="button" class="btn btn-secondary" data-filter="Perlu Cek" aria-pressed="false">Perlu Cek</button>
+                <button type="button" class="btn btn-secondary" data-filter="Rusak" aria-pressed="false">Rusak</button>
+            </div>
+            <div class="catalog-limit">
+                <label for="pilih-kategori">Kategori:</label>
+                <select id="pilih-kategori">
+                    <option value="">Semua Kategori</option>
+                    <option value="Elektronik">Elektronik</option>
+                    <option value="Komputer">Komputer</option>
+                    <option value="Jaringan">Jaringan</option>
+                    <option value="Furnitur">Furnitur</option>
+                    <option value="Kelistrikan">Kelistrikan</option>
+                    <option value="Sanitasi">Sanitasi</option>
+                </select>
             </div>
             <div class="catalog-limit">
                 <label for="pilih-limit">Tampilkan:</label>
@@ -83,13 +99,35 @@
             </div>
         </div>
 
-        <p id="katalog-status" class="api-status" role="status" aria-live="polite"></p>
+        <!-- Informasi sesi petugas: tampil hanya bila api/me.php mengonfirmasi login. -->
+        <div id="panel-sesi" class="admin-toolbar" hidden>
+            <p class="form-help">Login sebagai <strong id="sesi-nama"></strong> (<span id="sesi-role"></span>)</p>
+            <div class="form-actions">
+                <a href="login.html" id="link-dashboard" class="btn btn-secondary btn-compact">Buka Dashboard</a>
+                <button type="button" id="btn-logout" class="btn btn-secondary btn-compact">Keluar</button>
+            </div>
+        </div>
 
-        <div class="table-container">
+        <!-- Panel pengelolaan inventaris: hanya untuk role admin yang dikonfirmasi
+             server (api/me.php). Server tetap menolak CRUD selain admin (401/403). -->
+        <div id="panel-admin" class="admin-toolbar" hidden>
+            <p class="form-help">Mode pengelolaan admin</p>
+            <button type="button" id="btn-tambah-alat" class="btn btn-primary">Tambah Inventaris</button>
+        </div>
+
+        <div class="katalog-status-bar">
+            <p id="katalog-status" class="api-status" role="status" aria-live="polite"></p>
+            <div id="katalog-retry" hidden>
+                <button type="button" id="btn-retry-katalog" class="btn btn-primary btn-compact">Muat Ulang Data</button>
+            </div>
+        </div>
+
+        <div class="table-container" id="katalog-tabel" aria-busy="false">
             <table class="siperka-table">
                 <thead>
                     <tr>
                         <th scope="col" class="col-no">No</th>
+                        <th scope="col" class="col-kode">Kode</th>
                         <th scope="col">Nama Fasilitas / Alat</th>
                         <th scope="col">Kategori</th>
                         <th scope="col">Lokasi Gedung / Lab</th>
@@ -111,14 +149,75 @@
             <h3 id="judul-dialog-detail">Rincian Inventaris Fasilitas</h3>
             <button type="button" id="tutup-dialog" class="btn btn-secondary btn-compact" aria-label="Tutup rincian fasilitas">Tutup</button>
         </div>
+        <p id="status-dialog-detail" class="api-status" role="status" aria-live="polite"></p>
         <dl id="isi-dialog-detail" class="dialog-list"></dl>
         <p id="ringkasan-dialog-detail" class="dialog-summary"></p>
     </div>
 </dialog>
 
+<!-- Formulir tambah/edit inventaris (khusus admin) -->
+<dialog id="dialog-form-alat" class="detail-dialog admin-dialog" aria-labelledby="judul-form-alat">
+    <form id="form-alat" class="dialog-content" novalidate>
+        <div class="dialog-header">
+            <h3 id="judul-form-alat">Tambah Inventaris</h3>
+            <button type="button" id="tutup-form-alat" class="btn btn-secondary btn-compact" aria-label="Tutup formulir inventaris">Tutup</button>
+        </div>
+
+        <p id="form-alat-kode" class="form-help" hidden></p>
+
+        <div class="form-grid">
+            <div class="form-group form-span-full">
+                <label for="alat-nama">Nama Fasilitas / Alat</label>
+                <input type="text" id="alat-nama" name="nama" maxlength="120" required aria-describedby="error-alat-nama">
+                <span class="error-message" id="error-alat-nama" aria-live="polite"></span>
+            </div>
+            <div class="form-group">
+                <label for="alat-kategori">Kategori</label>
+                <select id="alat-kategori" name="kategori" required aria-describedby="error-alat-kategori">
+                    <option value="">Pilih Kategori</option>
+                    <option value="Elektronik">Elektronik</option>
+                    <option value="Komputer">Komputer</option>
+                    <option value="Jaringan">Jaringan</option>
+                    <option value="Furnitur">Furnitur</option>
+                    <option value="Kelistrikan">Kelistrikan</option>
+                    <option value="Sanitasi">Sanitasi</option>
+                </select>
+                <span class="error-message" id="error-alat-kategori" aria-live="polite"></span>
+            </div>
+            <div class="form-group">
+                <label for="alat-kondisi">Kondisi</label>
+                <select id="alat-kondisi" name="kondisi" required aria-describedby="error-alat-kondisi">
+                    <option value="Baik">Baik</option>
+                    <option value="Perlu Cek">Perlu Cek</option>
+                    <option value="Rusak">Rusak</option>
+                </select>
+                <span class="error-message" id="error-alat-kondisi" aria-live="polite"></span>
+            </div>
+            <div class="form-group">
+                <label for="alat-jumlah">Jumlah Unit</label>
+                <input type="number" id="alat-jumlah" name="jumlah" min="0" step="1" inputmode="numeric" required aria-describedby="error-alat-jumlah">
+                <span class="error-message" id="error-alat-jumlah" aria-live="polite"></span>
+            </div>
+            <div class="form-group">
+                <label for="alat-lokasi">Lokasi Gedung / Lab</label>
+                <input type="text" id="alat-lokasi" name="lokasi" maxlength="150" required aria-describedby="error-alat-lokasi">
+                <span class="error-message" id="error-alat-lokasi" aria-live="polite"></span>
+            </div>
+        </div>
+
+        <p id="form-alat-status" class="form-status" role="status" aria-live="polite"></p>
+
+        <div class="form-actions">
+            <button type="submit" id="btn-simpan-alat" class="btn btn-primary">Simpan</button>
+            <button type="button" id="btn-batal-alat" class="btn btn-secondary">Batal</button>
+        </div>
+    </form>
+</dialog>
+
 <footer class="site-footer">
     <div class="container">
         <p>&copy; 2026 SIPERKA UBT. Proyek Praktikum Pemrograman Web (OBE), Program Studi Sarjana Teknik Komputer, Fakultas Teknik, Universitas Borneo Tarakan.</p>
+        <p>Petugas Sarpras &amp; Teknisi: <a href="login.html">Login Petugas</a></p>
     </div>
 </footer>
 

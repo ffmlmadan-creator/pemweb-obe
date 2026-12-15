@@ -1,0 +1,28 @@
+name: PHP Syntax Check & Basic CI
+
+on: [push, pull_request]
+
+jobs:
+  lint:
+    name: PHP 8.4 Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+
+      - name: Cek sintaks seluruh file PHP
+        run: |
+          find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
+
+      - name: Cek struktur file utama & keamanan dasar
+        run: |
+          test -f index.html
+          test -f .htaccess
+          test -f TEST_PLAN.md
+          test ! -f .env
+          echo "Seluruh pemeriksaan dasar lulus."

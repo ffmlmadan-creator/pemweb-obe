@@ -1,2 +1,20 @@
+# Konfigurasi environment (berisi kredensial) - JANGAN di-commit
 .env
+.env.*
+!.env.example
+
+# Dependency Composer - pasang ulang dengan `composer install`
 /vendor/
+
+# Backup database (berisi data) - simpan di luar repositori
+/database/backups/
+
+# File bukti kerusakan yang diunggah pelapor (data pribadi)
+/storage/bukti/
+
+# Rahasia HMAC rate limiting yang dibuat otomatis (bila RATE_LIMIT_SECRET kosong)
+/storage/.kunci_batas_laju
+
+# Dokumen laporan tugas & konfigurasi lokal Postman (tidak perlu masuk repo kode)
+/docs/laporan/
+/.postman/

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Login petugas internal SIPERKA UBT (Admin Sarpras dan Teknisi).">
+<meta name="robots" content="noindex">
+<title>Login Petugas - SIPERKA UBT</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/login.js"></script>
+</head>
+<body>
+
+<a href="#konten-utama" class="skip-link">Lewati ke konten utama</a>
+
+<header class="site-header">
+    <div class="container header-container">
+        <div class="header-brand">
+            <img src="assets/logo-ubt-104.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo" width="52" height="52" decoding="async">
+            <div class="brand-text">
+                <h1>SIPERKA UBT</h1>
+                <p class="tagline">Sistem Pelaporan Kerusakan Fasilitas Kampus Universitas Borneo Tarakan</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <nav aria-label="Navigasi Utama" class="main-nav">
+                <ul>
+                    <li><a href="index.html">Beranda</a></li>
+                    <li><a href="inventaris.html">Katalog Fasilitas</a></li>
+                    <li><a href="index.html#form-lapor">Formulir Lapor</a></li>
+                    <li><a href="login.html" class="active" aria-current="page">Login Petugas</a></li>
+                </ul>
+            </nav>
+            <button id="theme-button" type="button" class="btn btn-theme" aria-pressed="false">Mode Gelap</button>
+        </div>
+    </div>
+</header>
+
+<main id="konten-utama" class="container">
+
+    <section class="section-block" aria-labelledby="judul-login">
+        <div class="section-header">
+            <h2 id="judul-login">Login Petugas SIPERKA</h2>
+            <p>Khusus akun internal Admin Sarpras dan Teknisi yang terdaftar. Mahasiswa, dosen, dan staf dapat mengirim laporan kerusakan <a href="index.html#form-lapor">tanpa login</a>.</p>
+        </div>
+
+        <p id="sesi-memuat" class="api-status" role="status" aria-live="polite">Memeriksa status login...</p>
+
+        <form id="form-login" class="lapor-form auth-box" novalidate hidden>
+            <fieldset>
+                <legend>Masuk Akun Internal</legend>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" name="email" autocomplete="username" maxlength="190" required aria-describedby="error-login-email">
+                        <span class="error-message" id="error-login-email" aria-live="polite"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" name="password" autocomplete="current-password" maxlength="1024" required aria-describedby="error-login-password">
+                        <span class="error-message" id="error-login-password" aria-live="polite"></span>
+                    </div>
+                </div>
+                <p id="login-status" class="form-status" role="status" aria-live="polite"></p>
+                <div class="form-actions">
+                    <button type="submit" id="btn-login" class="btn btn-primary">Masuk</button>
+                </div>
+            </fieldset>
+            <p class="form-help">Akun dibuat oleh pengelola sistem. Tidak tersedia pendaftaran mandiri.</p>
+        </form>
+
+        <section id="panel-sesi" class="contact-box auth-box" aria-labelledby="judul-sesi" hidden>
+            <div class="dialog-header">
+                <h3 id="judul-sesi" tabindex="-1">Anda sedang login</h3>
+            </div>
+            <p id="sesi-status" class="form-status" role="status" aria-live="polite"></p>
+            <dl class="dialog-list">
+                <dt>Nama</dt><dd id="sesi-nama"></dd>
+                <dt>Email</dt><dd id="sesi-email"></dd>
+                <dt>Role</dt><dd id="sesi-role"></dd>
+            </dl>
+            <p id="sesi-keterangan" class="dialog-summary"></p>
+            <div class="form-actions auth-actions">
+                <a href="login.html" id="link-dashboard" class="btn btn-primary">Buka Dashboard</a>
+                <a href="inventaris.html" id="link-katalog" class="btn btn-secondary">Buka Katalog Inventaris</a>
+                <button type="button" id="btn-logout" class="btn btn-secondary">Keluar</button>
+            </div>
+        </section>
+    </section>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <p>&copy; 2026 SIPERKA UBT. Proyek Praktikum Pemrograman Web (OBE), Program Studi Sarjana Teknik Komputer, Fakultas Teknik, Universitas Borneo Tarakan.</p>
+    </div>
+</footer>
+
+</body>
+</html>

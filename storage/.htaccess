@@ -1,0 +1,3 @@
+# Lapisan kedua: folder storage/ (file bukti unggahan) tidak boleh diakses langsung.
+# File hanya boleh disajikan melalui endpoint berotorisasi (tahap berikutnya).
+Require all denied

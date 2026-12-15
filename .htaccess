@@ -1,0 +1,63 @@
+# =====================================================================
+# SIPERKA - Pengamanan akses file melalui web server (Apache)
+# ---------------------------------------------------------------------
+# Aturan ini hanya membatasi akses LANGSUNG melalui browser/HTTP.
+# File PHP di config/, vendor/, dan database/ tetap dapat dimuat oleh
+# aplikasi melalui require/include karena PHP membacanya dari disk,
+# bukan melalui HTTP.
+# =====================================================================
+
+# 1. Matikan directory listing (Index of /...)
+Options -Indexes
+
+# 1b. Header keamanan untuk seluruh respons (halaman, aset, dan API)
+#     - X-Frame-Options   : halaman tidak dapat dibingkai situs lain (anti-clickjacking)
+#     - nosniff           : browser tidak menebak jenis file
+#     - Referrer-Policy   : URL lengkap tidak dikirim ke situs lain
+#     - X-Powered-By      : versi PHP tidak diumumkan (juga dihapus di api/middleware.php)
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+# 1c. Cache aset statis untuk performa (Lighthouse: efficient cache lifetimes)
+<IfModule mod_headers.c>
+    <FilesMatch "\.(webp|png|jpg|jpeg|svg|ico|css|js)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
+
+# 2. Blokir file sensitif berdasarkan nama file
+#    - Semua dotfile: .env, .env.*, .gitignore, .htaccess, dll.
+#    - File manifest Composer
+#    - File dump/log/backup yang tidak boleh terbuka ke publik
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^composer\.(json|lock)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|log|bak|ini|sh|lock)$">
+    Require all denied
+</FilesMatch>
+
+# 3. Blokir direktori internal (beserta seluruh isinya)
+#    dotfolder (.git/, dll.), vendor/, config/, database/,
+#    src/ (kelas PHP backend), storage/ (file unggahan bukti), tests/,
+#    bin/ (skrip CLI, mis. pembuatan akun), postman/ (koleksi/environment Postman, bisa berisi token)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(vendor|config|database|src|storage|tests|bin|postman)(/|$) - [F,L]
+</IfModule>
+
+# Cadangan bila mod_rewrite tidak aktif
+<IfModule !mod_rewrite.c>
+    RedirectMatch 404 /\.
+    RedirectMatch 404 /(vendor|config|database|src|storage|tests|bin|postman)(/|$)
+</IfModule>

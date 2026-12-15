@@ -1,0 +1,15 @@
+# SIPERKA - aturan line ending Git
+# Repositori menyimpan file teks dengan LF. Di Windows, Git (core.autocrlf=true)
+# boleh menampilkan CRLF di working tree; keduanya setara bagi PHP/HTML/CSS/JS/SQL.
+* text=auto
+
+# Skrip bash wajib LF agar tetap dapat dijalankan Git Bash/Linux setelah checkout di Windows
+*.sh text eol=lf
+
+# Berkas biner: line ending tidak pernah diubah
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ico  binary

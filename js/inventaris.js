@@ -1,210 +1,410 @@
+/**
+ * SIPERKA - katalog inventaris publik (hanya baca).
+ * Data diambil dari GET api/alats.php (lihat docs/api.md); pencarian,
+ * filter, dan batas baris diproses lokal tanpa request tambahan.
+ */
+import { initThemeToggle, ringkasInventaris, formatRingkasanAlat } from './utils.js';
+import { ambilDaftarAlat, ambilDetailAlat, ApiError } from './inventaris-api.js';
 import {
-    initThemeToggle,
-    ringkasInventaris,
-    cariAlatById,
-    formatRingkasanAlat
-} from './utils.js';
+    siapkanAdminInventaris, tombolAksiAdmin, tanganiAksiAdmin, modeAdminAktif,
+    aktifkanModeAdmin, nonaktifkanModeAdmin,
+} from './inventaris-admin.js';
+import { ambilPenggunaAktif, logout, AuthError, LABEL_ROLE } from './auth-api.js';
 
 initThemeToggle();
 
-const inventaris = [
-    { id: 1, nama: 'AC Split Daikin 2 PK', kategori: 'Elektronik', jumlah: 6, kondisi: 'Baik', lokasi: 'Gedung Kuliah Bersama' },
-    { id: 2, nama: 'Proyektor LCD Epson', kategori: 'Elektronik', jumlah: 4, kondisi: 'Perlu Cek', lokasi: 'Gedung SBSN' },
-    { id: 3, nama: 'PC Desktop Lab Komputer', kategori: 'Komputer', jumlah: 25, kondisi: 'Baik', lokasi: 'Gedung Fakultas Teknik' },
-    { id: 4, nama: 'Router Wi-Fi MikroTik', kategori: 'Jaringan', jumlah: 5, kondisi: 'Baik', lokasi: 'Gedung UPT TIK' },
-    { id: 5, nama: 'Kursi Kuliah Lipat', kategori: 'Furnitur', jumlah: 40, kondisi: 'Perlu Cek', lokasi: 'Gedung Kuliah Bersama' },
-    { id: 6, nama: 'Lampu LED Koridor 18W', kategori: 'Kelistrikan', jumlah: 12, kondisi: 'Perlu Cek', lokasi: 'Gedung Rektorat' },
-    { id: 7, nama: 'Switch Hub Cisco 24 Port', kategori: 'Jaringan', jumlah: 3, kondisi: 'Baik', lokasi: 'Gedung SBSN' },
-    { id: 8, nama: 'Papan Tulis Whiteboard', kategori: 'Furnitur', jumlah: 8, kondisi: 'Baik', lokasi: 'Gedung Fakultas Teknik' },
-    { id: 9, nama: 'Stopkontak Kabel Roll', kategori: 'Kelistrikan', jumlah: 15, kondisi: 'Baik', lokasi: 'Gedung Fakultas Teknik' },
-    { id: 10, nama: 'Dispenser Air Galon', kategori: 'Sanitasi', jumlah: 2, kondisi: 'Perlu Cek', lokasi: 'Gedung Rektorat' }
-];
+const KOLOM_TABEL = 8;
+const JEDA_CARI_MS = 200;
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+    'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-const daftarAlatContainer = document.querySelector('#daftar-alat');
-const tombolFilter = document.querySelectorAll('[data-filter]');
-const inputCari = document.querySelector('#input-cari');
-const selectLimit = document.querySelector('#pilih-limit');
-const katalogStatus = document.querySelector('#katalog-status');
+const el = {
+    tbody: document.querySelector('#daftar-alat'),
+    tabel: document.querySelector('#katalog-tabel'),
+    status: document.querySelector('#katalog-status'),
+    retry: document.querySelector('#katalog-retry'),
+    tombolRetry: document.querySelector('#btn-retry-katalog'),
+    tombolFilter: document.querySelectorAll('[data-filter]'),
+    cari: document.querySelector('#input-cari'),
+    kategori: document.querySelector('#pilih-kategori'),
+    limit: document.querySelector('#pilih-limit'),
+    statJenis: document.querySelector('#stat-jenis'),
+    statTotal: document.querySelector('#stat-total'),
+    statCek: document.querySelector('#stat-cek'),
+    dialog: document.querySelector('#dialog-detail'),
+    dialogIsi: document.querySelector('#isi-dialog-detail'),
+    dialogStatus: document.querySelector('#status-dialog-detail'),
+    dialogRingkasan: document.querySelector('#ringkasan-dialog-detail'),
+    dialogTutup: document.querySelector('#tutup-dialog'),
+};
 
-const statJenis = document.querySelector('#stat-jenis');
-const statTotal = document.querySelector('#stat-total');
-const statCek = document.querySelector('#stat-cek');
+const state = {
+    inventaris: [],
+    sudahDimuat: false,
+    sedangMemuat: false,
+    kondisi: 'Semua',
+    nomorDetail: 0,
+};
 
-const dialogDetail = document.querySelector('#dialog-detail');
-const isiDialogDetail = document.querySelector('#isi-dialog-detail');
-const ringkasanDialogDetail = document.querySelector('#ringkasan-dialog-detail');
-const tombolTutupDialog = document.querySelector('#tutup-dialog');
-
-let kondisiTerpilih = 'Semua';
-
-function renderRingkasan() {
-    const ringkasan = ringkasInventaris(inventaris);
-    if (statJenis) statJenis.textContent = `${ringkasan.jenisAlat} Jenis`;
-    if (statTotal) statTotal.textContent = `${ringkasan.totalUnit} Unit`;
-    if (statCek) statCek.textContent = `${ringkasan.perluCek} Jenis`;
+// ---------------------------------------------------------------------
+// Penyimpanan preferensi (aman bila localStorage diblokir)
+// ---------------------------------------------------------------------
+function bacaPreferensi(kunci, bawaan) {
+    try {
+        return localStorage.getItem(kunci) ?? bawaan;
+    } catch {
+        return bawaan;
+    }
+}
+function simpanPreferensi(kunci, nilai) {
+    try {
+        localStorage.setItem(kunci, nilai);
+    } catch {
+        /* abaikan */
+    }
 }
 
-function renderItems(items, totalTersaring) {
-    daftarAlatContainer.replaceChildren();
+// ---------------------------------------------------------------------
+// Status katalog: loading / success / empty / error
+// ---------------------------------------------------------------------
+function aturStatus(pesan, kelas = '') {
+    el.status.className = `api-status ${kelas}`.trim();
+    el.status.textContent = pesan;
+}
 
-    if (items.length === 0) {
-        const trKosong = document.createElement('tr');
-        const tdKosong = document.createElement('td');
-        tdKosong.colSpan = 7;
-        tdKosong.className = 'td-empty';
-        tdKosong.textContent = 'Tidak ada fasilitas atau alat yang cocok dengan kriteria pencarian.';
-        trKosong.append(tdKosong);
-        daftarAlatContainer.append(trKosong);
+function barisPesan(pesan) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = KOLOM_TABEL;
+    td.className = 'td-empty';
+    td.textContent = pesan;
+    tr.append(td);
+    el.tbody.replaceChildren(tr);
+}
 
-        if (katalogStatus) {
-            katalogStatus.textContent = 'Menampilkan 0 hasil pencarian.';
+function aturSibuk(sibuk) {
+    state.sedangMemuat = sibuk;
+    el.tabel?.setAttribute('aria-busy', String(sibuk));
+    if (el.tombolRetry) {
+        el.tombolRetry.disabled = sibuk;
+        el.tombolRetry.textContent = sibuk ? 'Memuat...' : 'Muat Ulang Data';
+    }
+}
+
+/**
+ * Memuat katalog dari API.
+ * @param {{pesan?: string}} [opsi] pesan sukses setelah operasi admin
+ */
+async function muatKatalog({ pesan = '' } = {}) {
+    if (state.sedangMemuat) return;
+    aturSibuk(true);
+    el.retry.hidden = true;
+    aturStatus('Memuat data inventaris dari server...');
+    if (!state.sudahDimuat) barisPesan('Memuat data inventaris...');
+
+    try {
+        state.inventaris = await ambilDaftarAlat();
+        state.sudahDimuat = true;
+        renderRingkasan();
+        perbaruiTampilan(pesan);
+    } catch (error) {
+        const pesanError = error instanceof ApiError
+            ? error.message
+            : 'Terjadi kesalahan saat memuat katalog. Silakan coba lagi.';
+        if (!(error instanceof ApiError)) console.error(error);
+        aturStatus(`Katalog belum dapat dimuat. ${pesanError}`, 'is-error');
+        el.retry.hidden = false;
+        if (!state.sudahDimuat) {
+            barisPesan('Data inventaris belum dapat ditampilkan.');
+            renderRingkasan();
         }
+    } finally {
+        aturSibuk(false);
+    }
+}
+
+function renderRingkasan() {
+    if (!state.sudahDimuat) {
+        el.statJenis.textContent = '-';
+        el.statTotal.textContent = '-';
+        el.statCek.textContent = '-';
+        return;
+    }
+    const ringkasan = ringkasInventaris(state.inventaris);
+    el.statJenis.textContent = `${ringkasan.jenisAlat} Jenis`;
+    el.statTotal.textContent = `${ringkasan.totalUnit} Unit`;
+    el.statCek.textContent = `${ringkasan.perluCek} Jenis`;
+}
+
+// ---------------------------------------------------------------------
+// Pencarian, filter, dan batas baris (lokal, tanpa request baru)
+// ---------------------------------------------------------------------
+function dataTersaring() {
+    const kataKunci = el.cari.value.toLowerCase().trim();
+    const kategori = el.kategori.value;
+
+    return state.inventaris.filter(item => {
+        if (state.kondisi !== 'Semua' && item.kondisi !== state.kondisi) return false;
+        if (kategori !== '' && item.kategori !== kategori) return false;
+        if (kataKunci === '') return true;
+        return [item.kode_inventaris, item.nama, item.lokasi, item.kategori]
+            .some(nilai => String(nilai ?? '').toLowerCase().includes(kataKunci));
+    });
+}
+
+function perbaruiTampilan(pesanSukses = '') {
+    if (!state.sudahDimuat) return;
+
+    if (state.inventaris.length === 0) {
+        barisPesan('Belum ada data inventaris yang tercatat.');
+        aturStatus(pesanSukses || 'Katalog inventaris masih kosong.', pesanSukses ? 'is-success' : '');
         return;
     }
 
-    items.forEach((item, index) => {
+    const hasil = dataTersaring();
+    const limit = Number(el.limit.value) || 5;
+    const ditampilkan = hasil.slice(0, limit);
+
+    if (hasil.length === 0) {
+        barisPesan('Tidak ada fasilitas yang cocok dengan pencarian atau filter.');
+        aturStatus(pesanSukses || 'Menampilkan 0 hasil. Ubah kata kunci atau filter untuk melihat data lain.', pesanSukses ? 'is-success' : '');
+        return;
+    }
+
+    renderBaris(ditampilkan);
+    const ringkas = `Menampilkan ${ditampilkan.length} dari ${hasil.length} fasilitas`
+        + (hasil.length !== state.inventaris.length ? ` (total ${state.inventaris.length} di katalog).` : '.');
+    aturStatus(pesanSukses ? `${pesanSukses} ${ringkas}` : ringkas, 'is-success');
+}
+
+function kelasBadge(kondisi) {
+    if (kondisi === 'Baik') return 'badge badge-baik';
+    if (kondisi === 'Rusak') return 'badge badge-rusak';
+    return 'badge badge-cek';
+}
+
+function sel(teks, kelas = '') {
+    const td = document.createElement('td');
+    if (kelas) td.className = kelas;
+    td.textContent = teks;
+    return td;
+}
+
+function renderBaris(items) {
+    const baris = items.map((item, index) => {
         const tr = document.createElement('tr');
 
-        const tdNo = document.createElement('td');
-        tdNo.textContent = String(index + 1);
-
-        const tdNama = document.createElement('td');
-        tdNama.className = 'td-nama';
-        tdNama.textContent = item.nama;
-
-        const tdKategori = document.createElement('td');
-        tdKategori.textContent = item.kategori;
-
-        const tdLokasi = document.createElement('td');
-        tdLokasi.textContent = item.lokasi;
-
         const tdKondisi = document.createElement('td');
-        const spanBadge = document.createElement('span');
-        spanBadge.className = item.kondisi === 'Baik' ? 'badge badge-baik' : 'badge badge-cek';
-        spanBadge.textContent = item.kondisi;
-        tdKondisi.append(spanBadge);
-
-        const tdJumlah = document.createElement('td');
-        tdJumlah.textContent = `${item.jumlah} Unit`;
+        const badge = document.createElement('span');
+        badge.className = kelasBadge(item.kondisi);
+        badge.textContent = item.kondisi;
+        tdKondisi.append(badge);
 
         const tdAksi = document.createElement('td');
         tdAksi.className = 'td-aksi';
-        const btnDetail = document.createElement('button');
-        btnDetail.type = 'button';
-        btnDetail.className = 'btn btn-primary btn-compact';
-        btnDetail.dataset.action = 'detail';
-        btnDetail.dataset.id = String(item.id);
-        btnDetail.textContent = 'Detail';
-        tdAksi.append(btnDetail);
+        const tombolDetail = document.createElement('button');
+        tombolDetail.type = 'button';
+        tombolDetail.className = 'btn btn-primary btn-compact';
+        tombolDetail.dataset.action = 'detail';
+        tombolDetail.dataset.id = String(item.id);
+        tombolDetail.textContent = 'Detail';
+        tombolDetail.setAttribute('aria-label', `Detail ${item.nama}`);
+        // Tombol Edit/Hapus hanya muncul bila mode admin aktif (Tahap 6)
+        tdAksi.append(tombolDetail, ...tombolAksiAdmin(item));
 
-        tr.append(tdNo, tdNama, tdKategori, tdLokasi, tdKondisi, tdJumlah, tdAksi);
-        daftarAlatContainer.append(tr);
-    });
-
-    if (katalogStatus) {
-        katalogStatus.textContent = `Menampilkan ${items.length} dari ${totalTersaring} data fasilitas.`;
-    }
-}
-
-function perbaruiTampilan() {
-    const keyword = inputCari.value.toLowerCase().trim();
-    const limit = Number(selectLimit.value);
-
-    let hasil = inventaris;
-
-    if (kondisiTerpilih !== 'Semua') {
-        hasil = hasil.filter(item => item.kondisi === kondisiTerpilih);
-    }
-
-    if (keyword !== '') {
-        hasil = hasil.filter(item =>
-            item.nama.toLowerCase().includes(keyword) ||
-            item.lokasi.toLowerCase().includes(keyword) ||
-            item.kategori.toLowerCase().includes(keyword)
+        tr.append(
+            sel(String(index + 1)),
+            sel(item.kode_inventaris ?? '—', 'td-kode'),
+            sel(item.nama, 'td-nama'),
+            sel(item.kategori),
+            sel(item.lokasi),
+            tdKondisi,
+            sel(`${item.jumlah} Unit`),
+            tdAksi
         );
-    }
-
-    renderItems(hasil.slice(0, limit), hasil.length);
+        return tr;
+    });
+    el.tbody.replaceChildren(...baris);
 }
 
-function bukaDialogDetail(dataAlat) {
-    if (!dialogDetail || !isiDialogDetail) return;
+// ---------------------------------------------------------------------
+// Dialog detail - data diambil langsung dari GET api/alats.php?id=
+// ---------------------------------------------------------------------
+function formatWaktu(nilai) {
+    const cocok = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(nilai ?? ''));
+    if (!cocok) return '-';
+    const [, th, bl, tg, jam, menit] = cocok;
+    return `${Number(tg)} ${NAMA_BULAN[Number(bl) - 1]} ${th}, ${jam}.${menit} WITA`;
+}
 
-    isiDialogDetail.replaceChildren();
-    const barisData = [
-        ['ID Inventaris', `#INV-${String(dataAlat.id).padStart(3, '0')}`],
-        ['Nama Alat', dataAlat.nama],
-        ['Kategori', dataAlat.kategori],
-        ['Lokasi', dataAlat.lokasi],
-        ['Kondisi', dataAlat.kondisi],
-        ['Jumlah Unit', `${dataAlat.jumlah} Unit`]
+function isiDialog(alat) {
+    const baris = [
+        ['Kode Inventaris', alat.kode_inventaris ?? 'Belum ada kode'],
+        ['Nama Alat', alat.nama],
+        ['Kategori', alat.kategori],
+        ['Lokasi', alat.lokasi],
+        ['Kondisi', alat.kondisi],
+        ['Jumlah Unit', `${alat.jumlah} Unit`],
+        ['Tercatat', formatWaktu(alat.created_at)],
+        ['Diperbarui', formatWaktu(alat.updated_at)],
     ];
-
-    barisData.forEach(([label, nilai]) => {
+    el.dialogIsi.replaceChildren(...baris.flatMap(([label, nilai]) => {
         const dt = document.createElement('dt');
         dt.textContent = label;
         const dd = document.createElement('dd');
         dd.textContent = nilai;
-        isiDialogDetail.append(dt, dd);
-    });
+        return [dt, dd];
+    }));
+    el.dialogRingkasan.textContent = `${alat.kode_inventaris ?? '-'} | ${formatRingkasanAlat(alat)}`;
+}
 
-    if (ringkasanDialogDetail) {
-        ringkasanDialogDetail.textContent = formatRingkasanAlat(dataAlat);
+async function bukaDialogDetail(id) {
+    const nomor = ++state.nomorDetail; // abaikan respons lama bila pengguna membuka detail lain
+    el.dialogIsi.replaceChildren();
+    el.dialogRingkasan.textContent = '';
+    el.dialogStatus.className = 'api-status';
+    el.dialogStatus.textContent = 'Memuat rincian dari server...';
+    el.dialogStatus.hidden = false;
+    if (!el.dialog.open) {
+        if (typeof el.dialog.showModal === 'function') el.dialog.showModal();
+        else el.dialog.setAttribute('open', '');
     }
 
-    if (typeof dialogDetail.showModal === 'function') {
-        dialogDetail.showModal();
-    } else {
-        dialogDetail.setAttribute('open', '');
+    try {
+        const alat = await ambilDetailAlat(id);
+        if (nomor !== state.nomorDetail) return;
+        el.dialogStatus.hidden = true;
+        el.dialogStatus.textContent = '';
+        isiDialog(alat);
+    } catch (error) {
+        if (nomor !== state.nomorDetail) return;
+        el.dialogStatus.className = 'api-status is-error';
+        el.dialogStatus.textContent = error instanceof ApiError
+            ? (error.status === 404 ? 'Data ini sudah tidak tersedia di katalog.' : error.message)
+            : 'Rincian belum dapat dimuat. Silakan coba lagi.';
+        if (!(error instanceof ApiError)) console.error(error);
+        if (error?.status === 404) muatKatalog();
     }
 }
 
-tombolFilter.forEach(button => {
-    button.addEventListener('click', () => {
-        kondisiTerpilih = button.dataset.filter;
-        tombolFilter.forEach(btn => {
-            const aktif = btn === button;
-            btn.classList.toggle('is-active', aktif);
-            btn.setAttribute('aria-pressed', String(aktif));
+// ---------------------------------------------------------------------
+// Event
+// ---------------------------------------------------------------------
+el.tombolFilter.forEach(tombol => {
+    tombol.addEventListener('click', () => {
+        state.kondisi = tombol.dataset.filter;
+        el.tombolFilter.forEach(t => {
+            const aktif = t === tombol;
+            t.classList.toggle('is-active', aktif);
+            t.setAttribute('aria-pressed', String(aktif));
         });
         perbaruiTampilan();
     });
 });
 
-inputCari.addEventListener('input', perbaruiTampilan);
-
-daftarAlatContainer.addEventListener('click', event => {
-    const tombol = event.target.closest('button[data-action="detail"]');
-    if (!tombol) return;
-
-    const idAlat = Number(tombol.dataset.id);
-    const dataAlat = cariAlatById(inventaris, idAlat);
-
-    if (dataAlat) {
-        bukaDialogDetail(dataAlat);
-    }
+let penundaCari;
+el.cari.addEventListener('input', () => {
+    clearTimeout(penundaCari);
+    penundaCari = setTimeout(() => perbaruiTampilan(), JEDA_CARI_MS);
 });
 
-if (tombolTutupDialog && dialogDetail) {
-    tombolTutupDialog.addEventListener('click', () => {
-        dialogDetail.close();
-    });
+el.kategori.addEventListener('change', () => perbaruiTampilan());
 
-    dialogDetail.addEventListener('click', event => {
-        if (event.target === dialogDetail) {
-            dialogDetail.close();
-        }
-    });
-}
-
-const savedLimit = localStorage.getItem('siperka_item_limit') ?? '5';
-selectLimit.value = savedLimit;
-
-selectLimit.addEventListener('change', event => {
-    const limitBaru = event.target.value;
-    localStorage.setItem('siperka_item_limit', limitBaru);
+el.limit.value = bacaPreferensi('siperka_item_limit', '5');
+if (!el.limit.value) el.limit.value = '5';
+el.limit.addEventListener('change', () => {
+    simpanPreferensi('siperka_item_limit', el.limit.value);
     perbaruiTampilan();
 });
 
-renderRingkasan();
-perbaruiTampilan();
+el.tombolRetry.addEventListener('click', () => muatKatalog());
+
+el.tbody.addEventListener('click', event => {
+    const tombol = event.target.closest('button[data-action]');
+    if (!tombol) return;
+    const id = Number(tombol.dataset.id);
+    const aksi = tombol.dataset.action;
+
+    if (aksi === 'detail') {
+        bukaDialogDetail(id);
+        return;
+    }
+    if (modeAdminAktif()) {
+        const item = state.inventaris.find(alat => alat.id === id);
+        tanganiAksiAdmin(aksi, item, tombol);
+    }
+});
+
+el.dialogTutup.addEventListener('click', () => el.dialog.close());
+el.dialog.addEventListener('click', event => {
+    if (event.target === el.dialog) el.dialog.close();
+});
+el.dialog.addEventListener('close', () => {
+    state.nomorDetail++; // batalkan render detail yang masih menunggu
+});
+
+// ---------------------------------------------------------------------
+// Sesi petugas: status login & role SELALU dari server (api/me.php).
+// Mode admin hanya mengatur tampilan; CRUD tetap diperiksa server (401/403).
+// ---------------------------------------------------------------------
+const sesi = {
+    panel: document.querySelector('#panel-sesi'),
+    nama: document.querySelector('#sesi-nama'),
+    role: document.querySelector('#sesi-role'),
+    logout: document.querySelector('#btn-logout'),
+    dashboard: document.querySelector('#link-dashboard'),
+};
+
+async function perbaruiSesi() {
+    let pengguna = null;
+    try {
+        pengguna = await ambilPenggunaAktif();
+    } catch {
+        pengguna = null; // server tidak terjangkau -> anggap publik
+    }
+
+    if (!pengguna) {
+        sesi.panel.hidden = true;
+    } else {
+        sesi.nama.textContent = pengguna.nama;
+        sesi.role.textContent = LABEL_ROLE[pengguna.role] ?? pengguna.role;
+        // Kembali ke dashboard sesuai role (alamat dari server, api/me.php)
+        sesi.dashboard.href = pengguna.dashboard ?? 'login.html';
+        sesi.dashboard.textContent = `Dashboard ${LABEL_ROLE[pengguna.role] ?? ''}`.trim();
+        sesi.panel.hidden = false;
+    }
+
+    const bolehKelola = pengguna?.role === 'admin' && pengguna?.izin?.kelola_inventaris === true;
+    if (bolehKelola && !modeAdminAktif()) {
+        aktifkanModeAdmin(pengguna);
+    } else if (!bolehKelola && modeAdminAktif()) {
+        nonaktifkanModeAdmin();
+        perbaruiTampilan(); // hilangkan tombol Edit/Hapus
+    }
+}
+
+sesi.logout.addEventListener('click', async () => {
+    sesi.logout.disabled = true;
+    try {
+        await logout();
+        await perbaruiSesi();
+        aturStatus('Anda telah keluar. Sesi petugas sudah diakhiri.', 'is-success');
+    } catch (error) {
+        aturStatus(error instanceof AuthError ? error.message : 'Logout gagal. Silakan coba lagi.', 'is-error');
+    } finally {
+        sesi.logout.disabled = false;
+    }
+});
+
+siapkanAdminInventaris({
+    onBerubah: opsi => muatKatalog(opsi),
+    tampilkanStatus: (pesan, kelas) => aturStatus(pesan, kelas),
+    // 401/403 dari server (sesi berakhir, akun dinonaktifkan, role diubah) -> cek ulang sesi
+    onAksesDitolak: async pesan => {
+        await perbaruiSesi();
+        if (!modeAdminAktif()) aturStatus(pesan, 'is-error'); // dialog admin sudah ditutup
+    },
+});
+
+muatKatalog();
+perbaruiSesi();
