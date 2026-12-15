@@ -12,6 +12,12 @@
 --
 -- Sumber data inventaris: array `inventaris` (10 item) pada versi lama
 -- js/inventaris.js (commit 8efa7c6), sebelum halaman beralih ke API.
+--
+-- Sequence kode (tabel urutan_kode, migration 002):
+--   * Kode seed yang nomornya <= nomor terakhir yang sudah diterbitkan
+--     TIDAK dimasukkan/diadopsi lagi. Contoh: INV-010 yang sudah dihapus di
+--     database berjalan tidak akan muncul kembali saat seed diulang.
+--   * Setelah seed, sequence dinaikkan minimal ke kode tertinggi yang ada.
 -- =====================================================================
 
 START TRANSACTION;
@@ -57,6 +63,15 @@ INSERT INTO tmp_seed_alat VALUES
     ('INV-010', 'Dispenser Air Galon',      'Sanitasi',    2,  'Perlu Cek', 'Gedung Rektorat')
 ON DUPLICATE KEY UPDATE kode_inventaris = kode_inventaris;
 
+-- Baris sequence wajib ada (gagal di sini = migration 002 belum dijalankan).
+INSERT INTO urutan_kode (nama, nilai_terakhir)
+SELECT 'alat_inventaris', 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM urutan_kode WHERE nama = 'alat_inventaris');
+
+-- Nomor terakhir yang sudah diterbitkan; dikunci sampai COMMIT agar tidak
+-- bentrok dengan penerbitan kode oleh API yang berjalan bersamaan.
+SET @seq_terbit = (SELECT nilai_terakhir FROM urutan_kode WHERE nama = 'alat_inventaris' FOR UPDATE);
+
 -- 2a. Adopsi: baris lama tanpa kode yang merupakan item seed yang sama
 --     (lokasi sama, nama diawali nama seed - mis. "AC Split Daikin 2 PK
 --     (Diperbaiki)") diberi kode, tanpa mengubah kolom lain.
@@ -70,6 +85,7 @@ JOIN (
      AND x.lokasi = t.lokasi
      AND x.nama LIKE CONCAT(t.nama, '%')
     WHERE NOT EXISTS (SELECT 1 FROM alat y WHERE y.kode_inventaris = t.kode_inventaris)
+      AND CAST(SUBSTRING(t.kode_inventaris, 5) AS UNSIGNED) > @seq_terbit
     GROUP BY t.kode_inventaris
 ) m ON m.alat_id = a.id
 SET a.kode_inventaris = m.kode_inventaris,
@@ -80,7 +96,16 @@ INSERT INTO alat (kode_inventaris, nama, kategori, jumlah, kondisi, lokasi)
 SELECT t.kode_inventaris, t.nama, t.kategori, t.jumlah, t.kondisi, t.lokasi
 FROM tmp_seed_alat t
 WHERE NOT EXISTS (SELECT 1 FROM alat y WHERE y.kode_inventaris = t.kode_inventaris)
+  AND CAST(SUBSTRING(t.kode_inventaris, 5) AS UNSIGNED) > @seq_terbit
 ORDER BY t.kode_inventaris;
+
+-- 2c. Sequence minimal = kode INV tertinggi yang ada (tidak pernah diturunkan)
+UPDATE urutan_kode
+SET nilai_terakhir = GREATEST(
+        nilai_terakhir,
+        (SELECT COALESCE(MAX(CAST(SUBSTRING(kode_inventaris, 5) AS UNSIGNED)), 0)
+           FROM alat WHERE kode_inventaris REGEXP '^INV-[0-9]+$'))
+WHERE nama = 'alat_inventaris';
 
 DROP TEMPORARY TABLE IF EXISTS tmp_seed_alat;
 

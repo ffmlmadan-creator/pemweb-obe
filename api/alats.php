@@ -1,176 +1,82 @@
 <?php
+/**
+ * SIPERKA - API katalog inventaris (tabel `alat`)
+ *
+ *   GET    /api/alats.php                    publik  daftar alat (terbaru dulu)
+ *   GET    /api/alats.php?kategori=Jaringan  publik  filter kategori
+ *   GET    /api/alats.php?id=1               publik  detail alat
+ *   POST   /api/alats.php                    admin   tambah alat (kode_inventaris otomatis)
+ *   PUT    /api/alats.php?id=1               admin   ganti seluruh field yang dapat diubah
+ *   PATCH  /api/alats.php?id=1               admin   ubah sebagian field
+ *   DELETE /api/alats.php?id=1               admin   hapus (409 bila masih dirujuk laporan)
+ *
+ * Detail field & status: docs/api.md
+ */
 declare(strict_types=1);
 
-require_once __DIR__ . '/middleware.php';
+require_once __DIR__ . '/helpers.php';
 
-muatEnv(dirname(__DIR__));
-siapkanHeaderJson();
+use Siperka\Exceptions\ApiException;
+use Siperka\Repositories\AlatRepository;
+use Siperka\Validation\AlatValidator;
 
-// Method diizinkan sekarang mencakup PUT dan DELETE
-$method = pastikanMethodDiizinkan(['GET', 'POST', 'PUT', 'DELETE']);
+$repo = static fn (): AlatRepository => new AlatRepository(koneksiDb());
 
-require_once dirname(__DIR__) . '/config/database.php';
-$pdo = db();
+$perbarui = static function (bool $parsial) use ($repo): never {
+    wajibkanRole(['admin']);
+    $id = wajibIdQuery();
+    $data = AlatValidator::untukPerbarui(bacaBodyJson(), $parsial);
 
-if ($method === 'GET') {
-    $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
-    $kategori = $_GET['kategori'] ?? null;
+    $alat = $repo()->perbarui($id, $data);
+    if ($alat === null) {
+        throw ApiException::notFound('Data alat tidak ditemukan');
+    }
+    kirimJson(200, ['message' => 'Data alat berhasil diperbarui', 'data' => $alat]);
+};
 
-    try {
-        if ($id) {
-            $stmt = $pdo->prepare('SELECT * FROM alat WHERE id = :id');
-            $stmt->execute(['id' => $id]);
-            $data = $stmt->fetch();
-
-            if (!$data) {
-                http_response_code(404);
-                echo json_encode(['error' => 'Data fasilitas tidak ditemukan'], JSON_UNESCAPED_UNICODE);
-                exit;
+jalankanApi([
+    // -----------------------------------------------------------------
+    // READ - publik
+    // -----------------------------------------------------------------
+    'GET' => static function () use ($repo): never {
+        $id = ambilIdQuery();
+        if ($id !== null) {
+            $alat = $repo()->cariById($id);
+            if ($alat === null) {
+                throw ApiException::notFound('Data alat tidak ditemukan');
             }
-        } elseif ($kategori) {
-            $stmt = $pdo->prepare('SELECT * FROM alat WHERE kategori = :kategori ORDER BY id DESC');
-            $stmt->execute(['kategori' => $kategori]);
-            $data = $stmt->fetchAll();
-        } else {
-            $stmt = $pdo->query('SELECT * FROM alat ORDER BY id DESC');
-            $data = $stmt->fetchAll();
+            kirimJson(200, ['data' => $alat]);
         }
 
-        http_response_code(200);
-        echo json_encode(['data' => $data], JSON_UNESCAPED_UNICODE);
-        exit;
-    } catch (PDOException $e) {
-        error_log("Database error: " . $e->getMessage());
-        http_response_code(500);
-        echo json_encode(['error' => 'Terjadi kesalahan server internal'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-}
+        $kategori = AlatValidator::filterKategori($_GET['kategori'] ?? null);
+        kirimJson(200, ['data' => $repo()->semua($kategori)]);
+    },
 
-if ($method === 'POST') {
-    pastikanRequestJson();
-    $rawBody = file_get_contents('php://input');
-    try {
-        $payload = json_decode($rawBody !== false ? $rawBody : '', true, 512, JSON_THROW_ON_ERROR);
-    } catch (JsonException $e) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Format JSON tidak valid'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
+    // -----------------------------------------------------------------
+    // CREATE - admin
+    // -----------------------------------------------------------------
+    'POST' => static function () use ($repo): never {
+        wajibkanRole(['admin']);
+        $data = AlatValidator::untukBuat(bacaBodyJson());
+        $alat = $repo()->buat($data);
+        kirimJson(201, ['message' => 'Data alat berhasil ditambahkan', 'data' => $alat]);
+    },
 
-    $nama = trim((string)($payload['nama'] ?? ''));
-    $kategori = trim((string)($payload['kategori'] ?? ''));
-    $lokasi = trim((string)($payload['lokasi'] ?? ''));
-    $jumlah = filter_var($payload['jumlah'] ?? null, FILTER_VALIDATE_INT);
-    $kondisi = trim((string)($payload['kondisi'] ?? 'Baik'));
-    $kondisiValid = ['Baik', 'Perlu Cek', 'Rusak'];
+    // -----------------------------------------------------------------
+    // UPDATE - admin
+    // -----------------------------------------------------------------
+    'PUT' => static fn (): never => $perbarui(false),
+    'PATCH' => static fn (): never => $perbarui(true),
 
-    if ($nama === '' || $kategori === '' || $lokasi === '' || $jumlah === false || $jumlah < 0 || !in_array($kondisi, $kondisiValid)) {
-        http_response_code(422);
-        echo json_encode(['error' => 'Data tidak valid atau tidak lengkap'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    try {
-        $stmt = $pdo->prepare('INSERT INTO alat (nama, kategori, jumlah, kondisi, lokasi) VALUES (:nama, :kategori, :jumlah, :kondisi, :lokasi)');
-        $stmt->execute(compact('nama', 'kategori', 'jumlah', 'kondisi', 'lokasi'));
-        
-        http_response_code(201);
-        echo json_encode([
-            'message' => 'Data fasilitas berhasil ditambahkan',
-            'data' => array_merge(['id' => (int)$pdo->lastInsertId()], compact('nama', 'kategori', 'jumlah', 'kondisi', 'lokasi'))
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
-    } catch (PDOException $e) {
-        error_log("Insert error: " . $e->getMessage());
-        http_response_code(500);
-        echo json_encode(['error' => 'Terjadi kesalahan server saat menyimpan data'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-}
-
-if ($method === 'PUT') {
-    pastikanRequestJson();
-    $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
-    if (!$id) {
-        http_response_code(400);
-        echo json_encode(['error' => 'ID fasilitas tidak valid'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    $rawBody = file_get_contents('php://input');
-    try {
-        $payload = json_decode($rawBody !== false ? $rawBody : '', true, 512, JSON_THROW_ON_ERROR);
-    } catch (JsonException $e) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Format JSON tidak valid'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    $nama = trim((string)($payload['nama'] ?? ''));
-    $kategori = trim((string)($payload['kategori'] ?? ''));
-    $lokasi = trim((string)($payload['lokasi'] ?? ''));
-    $jumlah = filter_var($payload['jumlah'] ?? null, FILTER_VALIDATE_INT);
-    $kondisi = trim((string)($payload['kondisi'] ?? 'Baik'));
-    $kondisiValid = ['Baik', 'Perlu Cek', 'Rusak'];
-
-    if ($nama === '' || $kategori === '' || $lokasi === '' || $jumlah === false || $jumlah < 0 || !in_array($kondisi, $kondisiValid)) {
-        http_response_code(422);
-        echo json_encode(['error' => 'Data tidak valid atau tidak lengkap'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    try {
-        // Cek apakah data ada sebelum di-update (D.4 Pemeriksaan existence)
-        $stmtCek = $pdo->prepare('SELECT id FROM alat WHERE id = :id');
-        $stmtCek->execute(['id' => $id]);
-        if (!$stmtCek->fetch()) {
-            http_response_code(404);
-            echo json_encode(['error' => 'Data tidak ditemukan'], JSON_UNESCAPED_UNICODE);
-            exit;
+    // -----------------------------------------------------------------
+    // DELETE - admin
+    // -----------------------------------------------------------------
+    'DELETE' => static function () use ($repo): never {
+        wajibkanRole(['admin']);
+        $id = wajibIdQuery();
+        if (!$repo()->hapus($id)) {
+            throw ApiException::notFound('Data alat tidak ditemukan');
         }
-
-        $stmt = $pdo->prepare('UPDATE alat SET nama = :nama, kategori = :kategori, jumlah = :jumlah, kondisi = :kondisi, lokasi = :lokasi WHERE id = :id');
-        $stmt->execute(compact('nama', 'kategori', 'jumlah', 'kondisi', 'lokasi', 'id'));
-        
-        http_response_code(200);
-        echo json_encode(['message' => 'Data fasilitas berhasil diperbarui'], JSON_UNESCAPED_UNICODE);
-        exit;
-    } catch (PDOException $e) {
-        error_log("Update error: " . $e->getMessage());
-        http_response_code(500);
-        echo json_encode(['error' => 'Terjadi kesalahan server'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-}
-
-if ($method === 'DELETE') {
-    $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
-    if (!$id) {
-        http_response_code(400);
-        echo json_encode(['error' => 'ID fasilitas tidak valid'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    try {
-        // Cek existensi data sebelum dihapus (D.4)
-        $stmtCek = $pdo->prepare('SELECT id FROM alat WHERE id = :id');
-        $stmtCek->execute(['id' => $id]);
-        if (!$stmtCek->fetch()) {
-            http_response_code(404);
-            echo json_encode(['error' => 'Data tidak ditemukan'], JSON_UNESCAPED_UNICODE);
-            exit;
-        }
-
-        $stmt = $pdo->prepare('DELETE FROM alat WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        
-        http_response_code(204); // 204 No Content untuk success delete
-        exit;
-    } catch (PDOException $e) {
-        error_log("Delete error: " . $e->getMessage());
-        http_response_code(500);
-        echo json_encode(['error' => 'Terjadi kesalahan server'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-}
+        kirimTanpaIsi();
+    },
+]);

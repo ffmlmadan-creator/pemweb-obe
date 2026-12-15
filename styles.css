@@ -23,6 +23,14 @@
     --space-xl: 2rem;
     --radius: 0.375rem;
     --radius-sm: 0.25rem;
+    /* Identitas header/footer & teks di atas warna brand/gold */
+    --color-brand-bg: #2a1e6c;
+    --color-on-brand: #ffffff;
+    --color-on-brand-muted: #e2e8f0;
+    --color-on-brand-subtle-bg: rgba(255, 255, 255, 0.14);
+    --color-on-brand-border: rgba(255, 255, 255, 0.35);
+    --color-on-gold: #0f172a;
+    --color-backdrop: rgba(15, 23, 42, 0.55);
 }
 
 [data-theme="dark"] {
@@ -43,6 +51,7 @@
     --color-warn-text: #fde68a;
     --color-danger-bg: #450a0a;
     --color-danger-text: #fca5a5;
+    --color-brand-bg: #1e1b4b;
 }
 
 *,
@@ -107,7 +116,7 @@ img {
     top: -100px;
     left: 1rem;
     background: var(--color-gold);
-    color: #0f172a;
+    color: var(--color-on-gold);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-sm);
     z-index: 999;
@@ -126,14 +135,10 @@ img {
 
 /* Header & Navigasi */
 .site-header {
-    background-color: #2a1e6c;
-    color: #ffffff;
+    background-color: var(--color-brand-bg);
+    color: var(--color-on-brand);
     border-bottom: 3px solid var(--color-gold);
     padding-block: var(--space-md);
-}
-
-[data-theme="dark"] .site-header {
-    background-color: #1e1b4b;
 }
 
 .header-container {
@@ -163,13 +168,13 @@ img {
 
 .header-brand h1 {
     font-size: 1.5rem;
-    color: #ffffff;
+    color: var(--color-on-brand);
     line-height: 1.2;
 }
 
 .header-brand .tagline {
     font-size: 0.85rem;
-    color: #e2e8f0;
+    color: var(--color-on-brand-muted);
     font-weight: 400;
 }
 
@@ -194,7 +199,7 @@ img {
     align-items: center;
     min-height: 2.75rem;
     text-decoration: none;
-    color: #ffffff;
+    color: var(--color-on-brand);
     font-weight: 500;
     font-size: 0.9rem;
     padding: var(--space-xs) 0.75rem;
@@ -205,7 +210,7 @@ img {
 .main-nav a:hover,
 .main-nav a.active {
     background-color: var(--color-gold);
-    color: #0f172a;
+    color: var(--color-on-gold);
     font-weight: 600;
 }
 
@@ -224,6 +229,11 @@ img {
     cursor: pointer;
     text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Atribut hidden harus menang atas display tombol (.btn memakai inline-flex) */
+.btn[hidden] {
+    display: none;
 }
 
 .btn-compact {
@@ -258,16 +268,16 @@ img {
 }
 
 .btn-theme {
-    background-color: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.35);
+    background-color: var(--color-on-brand-subtle-bg);
+    color: var(--color-on-brand);
+    border-color: var(--color-on-brand-border);
     padding: 0.45rem 0.9rem;
     font-size: 0.85rem;
 }
 
 .btn-theme:hover {
     background-color: var(--color-gold);
-    color: #0f172a;
+    color: var(--color-on-gold);
     border-color: var(--color-gold);
 }
 
@@ -450,7 +460,7 @@ img {
 .form-group textarea,
 #input-cari,
 #pilih-limit,
-#api-search {
+#pilih-kategori {
     width: 100%;
     min-height: 2.75rem;
     padding: 0.55rem 0.75rem;
@@ -555,26 +565,7 @@ input[type="file"]::file-selector-button:hover {
     border-bottom: none;
 }
 
-/* Seksi Direktori Pengguna (Web API) */
-.api-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-    align-items: center;
-    margin-bottom: var(--space-md);
-}
-
-.api-toolbar #api-search {
-    flex: 1;
-    min-width: min(100%, 16rem);
-}
-
-#api-search:disabled {
-    background-color: var(--color-surface-subtle);
-    color: var(--color-muted);
-    cursor: not-allowed;
-}
-
+/* Status pemuatan data dari API (katalog, dashboard) */
 .api-status {
     font-weight: 600;
     margin-bottom: var(--space-md);
@@ -587,31 +578,6 @@ input[type="file"]::file-selector-button:hover {
 
 .api-status.is-error {
     color: var(--color-danger-text);
-}
-
-.user-list {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-    gap: var(--space-md);
-}
-
-.user-card {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: var(--space-md);
-}
-
-.user-card h3 {
-    font-size: 1rem;
-    margin-bottom: var(--space-xs);
-}
-
-.user-card p {
-    font-size: 0.875rem;
-    color: var(--color-muted);
-    word-break: break-word;
 }
 
 /* Katalog Inventaris & Tabel */
@@ -749,6 +715,64 @@ input[type="file"]::file-selector-button:hover {
     color: var(--color-warn-text);
 }
 
+/* Integrasi API katalog inventaris (Tahap 4) - hanya memakai token yang sudah ada */
+.badge-rusak {
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+
+.katalog-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-md);
+}
+
+.katalog-status-bar .api-status {
+    margin-bottom: 0;
+}
+
+.col-kode {
+    width: 6.5rem;
+}
+
+.td-kode {
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.td-aksi .btn + .btn {
+    margin-left: 0.3rem;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+}
+
+.admin-toolbar[hidden] {
+    display: none;
+}
+
+.admin-dialog {
+    width: min(100% - 2rem, 40rem);
+}
+
 /* Dialog Modal Rincian Inventaris */
 .detail-dialog {
     margin: auto;
@@ -761,7 +785,7 @@ input[type="file"]::file-selector-button:hover {
 }
 
 .detail-dialog::backdrop {
-    background-color: rgba(15, 23, 42, 0.55);
+    background-color: var(--color-backdrop);
 }
 
 .dialog-content {
@@ -802,6 +826,232 @@ input[type="file"]::file-selector-button:hover {
     color: var(--color-muted);
 }
 
+/* Login petugas & informasi sesi (Tahap 6) */
+.auth-box {
+    max-width: 30rem;
+}
+
+.auth-box .dialog-list dd {
+    overflow-wrap: anywhere;
+}
+
+.auth-actions {
+    margin-top: var(--space-md);
+}
+
+.auth-box a.btn-primary {
+    color: var(--color-on-primary);
+    text-decoration: none;
+}
+
+.auth-box a.btn-secondary {
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.section-header p a {
+    color: var(--color-link);
+    font-weight: 600;
+}
+
+.site-footer a {
+    color: var(--color-on-brand);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.site-footer p + p {
+    margin-top: var(--space-xs);
+}
+
+/* Dashboard admin & teknisi (Tahap 7) - memakai token & komponen yang sudah ada */
+.badge-info {
+    background-color: var(--color-surface-subtle);
+    color: var(--color-link);
+    border: 1px solid var(--color-border);
+}
+
+.badge-netral {
+    background-color: var(--color-surface-subtle);
+    color: var(--color-muted);
+    border: 1px solid var(--color-border);
+}
+
+.dashboard-filter {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: var(--space-sm) var(--space-md);
+    align-items: end;
+    margin-bottom: var(--space-md);
+}
+
+.dashboard-filter .form-group input,
+.dashboard-filter .form-group select {
+    min-height: 2.5rem;
+}
+
+.dashboard-filter .form-actions {
+    grid-column: 1 / -1;
+    gap: var(--space-sm);
+}
+
+.dashboard-paging {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: var(--space-sm);
+}
+
+.dialog-lebar {
+    width: min(100% - 2rem, 54rem);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+}
+
+.dialog-bagian {
+    margin-top: var(--space-lg);
+}
+
+.dialog-bagian h4 {
+    font-size: 1rem;
+    margin-bottom: var(--space-sm);
+}
+
+.dialog-list dd.teks-panjang {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+
+.bukti-media {
+    display: block;
+    max-width: 100%;
+    max-height: 24rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface-subtle);
+}
+
+.tag {
+    display: inline-block;
+    margin: 0 0.25rem 0.25rem 0;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text);
+}
+
+.tag-sesuai {
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+    border-color: transparent;
+}
+
+.pilihan-teknisi {
+    display: grid;
+    gap: var(--space-sm);
+    border: none;
+}
+
+.pilihan-teknisi label {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: flex-start;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.pilihan-teknisi label:has(input:checked) {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.pilihan-teknisi input {
+    margin-top: 0.3rem;
+    accent-color: var(--color-primary);
+}
+
+.pilihan-teknisi .form-help {
+    display: block;
+}
+
+.pilihan-keputusan {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    border: none;
+}
+
+.pilihan-keputusan label {
+    display: inline-flex;
+    gap: var(--space-xs);
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.riwayat-list {
+    list-style: none;
+    border-left: 2px solid var(--color-border);
+    padding-left: var(--space-md);
+}
+
+.riwayat-list li {
+    margin-bottom: var(--space-sm);
+    font-size: 0.875rem;
+}
+
+.riwayat-list .form-help {
+    display: block;
+}
+
+.notif-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-md);
+}
+
+.notif-item {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-gold);
+    border-radius: var(--radius);
+    padding: var(--space-md);
+}
+
+.notif-item h4 {
+    font-size: 0.95rem;
+    margin-bottom: var(--space-xs);
+}
+
+.notif-item p {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+}
+
+.notif-item .btn {
+    margin-top: var(--space-sm);
+}
+
+.akses-info {
+    max-width: 36rem;
+}
+
+.akses-info .btn {
+    margin-top: var(--space-md);
+}
+
 /* Kontak & Footer */
 .contact-box {
     background: var(--color-surface);
@@ -818,16 +1068,12 @@ input[type="file"]::file-selector-button:hover {
 }
 
 .site-footer {
-    background-color: #2a1e6c;
-    color: #e2e8f0;
+    background-color: var(--color-brand-bg);
+    color: var(--color-on-brand-muted);
     padding-block: var(--space-lg);
     font-size: 0.85rem;
     text-align: center;
     border-top: 3px solid var(--color-gold);
-}
-
-[data-theme="dark"] .site-footer {
-    background-color: #1e1b4b;
 }
 
 /* Fokus Keyboard Aksesibel (R-32) */

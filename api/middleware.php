@@ -1,4 +1,10 @@
 <?php
+/**
+ * SIPERKA - fungsi dasar yang dipakai sebelum/tanpa api/helpers.php:
+ * pemuatan .env, header JSON, dan pembatasan HTTP method
+ * (dipakai api/health.php, api/index.php, config/database.php, api/helpers.php).
+ * Otorisasi ada di api/helpers.php (wajibkanRole).
+ */
 declare(strict_types=1);
 
 /**
@@ -83,34 +89,14 @@ function muatEnv(string $baseDir): void
 function siapkanHeaderJson(): void
 {
     ini_set('display_errors', '0');
+    header_remove('X-Powered-By'); // jangan umumkan versi PHP (expose_php di php.ini server)
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
 }
 
 /**
- * Middleware 2: Memastikan request POST menggunakan Content-Type: application/json.
- * Dijalankan sebelum pembacaan php://input pada method POST.
- */
-function pastikanRequestJson(): void
-{
-    $contentType = strtolower(trim((string)($_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? '')));
-    if (
-        $contentType !== '' &&
-        !str_contains($contentType, 'application/json') &&
-        !str_contains($contentType, 'text/plain')
-    ) {
-        http_response_code(400);
-        echo json_encode(
-            ['error' => 'Header Content-Type harus application/json'],
-            JSON_UNESCAPED_UNICODE
-        );
-        exit;
-    }
-}
-
-/**
- * Middleware 3: Memvalidasi HTTP method terhadap daftar method yang diizinkan pada endpoint.
- * Jika method (misalnya DELETE) tidak didukung, langsung mengembalikan HTTP 405.`
+ * Middleware 2: Memvalidasi HTTP method terhadap daftar method yang diizinkan pada endpoint.
+ * Jika method (misalnya DELETE) tidak didukung, langsung mengembalikan HTTP 405.
  *
  * @param list<string> $allowedMethods
  */

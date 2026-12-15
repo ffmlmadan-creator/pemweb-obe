@@ -23,6 +23,12 @@ erDiagram
         TIMESTAMP updated_at
     }
 
+    urutan_kode {
+        VARCHAR nama PK "alat_inventaris"
+        INT nilai_terakhir "nomor kode terakhir terbit"
+        TIMESTAMP updated_at
+    }
+
     laporan_kerusakan {
         BIGINT id PK
         BIGINT alat_id FK "NULL"
@@ -64,8 +70,9 @@ erDiagram
         BIGINT ditugaskan_oleh FK "admin"
         DATETIME ditugaskan_pada
         ENUM status_pekerjaan
-        TEXT catatan_penugasan "NULL"
-        TINYINT aktif_flag "generated"
+        TEXT catatan_penugasan "NULL, admin"
+        TEXT catatan_pengerjaan "NULL, teknisi"
+        TINYINT aktif_flag "generated, 1 atau NULL"
         TIMESTAMP updated_at
     }
 
@@ -80,6 +87,21 @@ erDiagram
         TIMESTAMP created_at
     }
 
+    idempotensi_laporan {
+        CHAR kunci_hash PK "SHA-256 Idempotency-Key"
+        CHAR sidik_payload "SHA-256 isi"
+        BIGINT laporan_id FK,UK "NULL saat transaksi"
+        TIMESTAMP created_at
+    }
+
+    batas_laju {
+        CHAR kunci_hash PK "HMAC sumber"
+        INT jendela_mulai PK
+        INT jumlah
+        TIMESTAMP updated_at
+    }
+
+    laporan_kerusakan  |o--o| idempotensi_laporan    : "dikirim dengan key"
     alat               |o--o{ laporan_kerusakan      : "dirujuk (opsional)"
     users              |o--o{ laporan_kerusakan      : "memverifikasi (admin)"
     users              ||--o{ teknisi_keahlian       : "memiliki (teknisi)"

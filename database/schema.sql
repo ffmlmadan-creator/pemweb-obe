@@ -7,12 +7,16 @@
 --   * Trigger dibuat ulang (DROP TRIGGER IF EXISTS + CREATE)
 --   * Tidak ada DROP TABLE / TRUNCATE / DELETE
 --
--- Database LAMA (struktur Tahap 1) diperbarui dengan:
---   database/migrations/2026_11_04_001_struktur_final.sql
+-- Database LAMA diperbarui dengan migration berurutan:
+--   database/migrations/2026_11_04_001_struktur_final.sql   (Tahap 1 -> Tahap 2)
+--   database/migrations/2026_11_14_002_urutan_kode_inventaris.sql (sequence kode)
+--   database/migrations/2026_11_15_003_idempotensi_dan_batas_laju.sql (anti-duplikat & rate limit)
+--   database/migrations/2026_11_14_004_dashboard_penugasan.sql (catatan pengerjaan & 1 penugasan aktif)
+-- Urutan migration mengikuti NOMOR (001, 002, 003, 004), bukan tanggal di nama file.
 -- Data awal (katalog inventaris + master keahlian):
---   database/seed.sql
+--   database/seed.sql   (jalankan SETELAH schema/migration)
 --
--- Cara pakai:
+-- Cara pakai (instalasi baru):
 --   mysql -uroot < database/schema.sql
 --   mysql -uroot pemweb_obe < database/seed.sql
 --
@@ -61,6 +65,25 @@ CREATE TABLE IF NOT EXISTS alat (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
+-- 2a. urutan_kode : sequence nomor kode yang SUDAH diterbitkan.
+--     Kode alat = 'INV-' + LPAD(nilai_terakhir + 1, 3, '0'). Nomor hanya
+--     naik (UPDATE ... LAST_INSERT_ID(nilai_terakhir + 1) dengan row lock),
+--     tidak bergantung pada isi tabel alat, sehingga kode alat yang
+--     dihapus tidak pernah diterbitkan ulang.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS urutan_kode (
+    nama           VARCHAR(30) NOT NULL COMMENT 'Nama sequence, mis. alat_inventaris',
+    nilai_terakhir INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Nomor terakhir yang sudah diterbitkan',
+    updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (nama)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Baris sequence wajib ada; dijalankan ulang tidak menurunkan nilainya.
+INSERT INTO urutan_kode (nama, nilai_terakhir)
+SELECT 'alat_inventaris', 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM urutan_kode WHERE nama = 'alat_inventaris');
+
+-- ---------------------------------------------------------------------
 -- 3. laporan_kerusakan : satu baris = satu laporan dari formulir publik.
 --    Nama kolom mengikuti atribut name="" pada formulir index.html.
 -- ---------------------------------------------------------------------
@@ -96,6 +119,36 @@ CREATE TABLE IF NOT EXISTS laporan_kerusakan (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
+-- 3a. idempotensi_laporan : mencegah laporan ganda saat pengiriman diulang
+--     (header Idempotency-Key). Key mentah tidak disimpan, hanya SHA-256-nya.
+--     PRIMARY KEY membuat request bersamaan dengan key sama mengantre.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS idempotensi_laporan (
+    kunci_hash    CHAR(64) NOT NULL COMMENT 'SHA-256 (hex) dari header Idempotency-Key',
+    sidik_payload CHAR(64) NOT NULL COMMENT 'SHA-256 isi laporan tervalidasi + isi file bukti',
+    laporan_id    BIGINT UNSIGNED NULL DEFAULT NULL COMMENT 'Laporan hasil; NULL hanya selama transaksi berjalan',
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (kunci_hash),
+    UNIQUE KEY uq_idempotensi_laporan (laporan_id),
+    CONSTRAINT fk_idempotensi_laporan FOREIGN KEY (laporan_id) REFERENCES laporan_kerusakan (id)
+        ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 3b. batas_laju : penghitung rate limiting formulir publik (fixed window).
+--     kunci_hash = HMAC-SHA256(rahasia server, kebijakan|sumber): IP mentah
+--     tidak disimpan. Baris kedaluwarsa dibersihkan otomatis oleh aplikasi.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS batas_laju (
+    kunci_hash    CHAR(64) NOT NULL COMMENT 'HMAC-SHA256(kebijakan|sumber); bukan IP mentah',
+    jendela_mulai INT UNSIGNED NOT NULL COMMENT 'Unix time awal jendela',
+    jumlah        INT UNSIGNED NOT NULL DEFAULT 0,
+    updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (kunci_hash, jendela_mulai),
+    KEY idx_batas_laju_jendela (jendela_mulai)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
 -- 4. keahlian : master tag keahlian teknisi
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS keahlian (
@@ -125,7 +178,10 @@ CREATE TABLE IF NOT EXISTS teknisi_keahlian (
 -- ---------------------------------------------------------------------
 -- 6. penugasan_teknisi : riwayat penugasan. Mengganti teknisi = baris lama
 --    diubah menjadi 'Dibatalkan' lalu baris baru dibuat (riwayat tetap ada).
---    aktif_flag mencegah teknisi yang sama ditugaskan ganda secara aktif.
+--    aktif_flag = 1 untuk penugasan aktif (Ditugaskan/Dikerjakan), NULL untuk
+--    yang sudah tidak aktif. UNIQUE (laporan_id, aktif_flag) -> maksimal SATU
+--    penugasan aktif per laporan; baris NULL (Selesai/Dibatalkan) tidak dibatasi.
+--    catatan_penugasan = catatan ADMIN, catatan_pengerjaan = catatan TEKNISI.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS penugasan_teknisi (
     id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -135,10 +191,11 @@ CREATE TABLE IF NOT EXISTS penugasan_teknisi (
     ditugaskan_pada   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     status_pekerjaan  ENUM('Ditugaskan', 'Dikerjakan', 'Selesai', 'Dibatalkan') NOT NULL DEFAULT 'Ditugaskan',
     catatan_penugasan TEXT NULL,
+    catatan_pengerjaan TEXT NULL COMMENT 'Catatan pengerjaan oleh teknisi (bukan catatan admin)',
     aktif_flag        TINYINT(1) GENERATED ALWAYS AS (IF(status_pekerjaan IN ('Ditugaskan', 'Dikerjakan'), 1, NULL)) STORED,
     updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_penugasan_aktif (laporan_id, teknisi_id, aktif_flag),
+    UNIQUE KEY uq_penugasan_aktif (laporan_id, aktif_flag),
     KEY idx_penugasan_teknisi_status (teknisi_id, status_pekerjaan),
     KEY fk_penugasan_admin (ditugaskan_oleh),
     CONSTRAINT fk_penugasan_laporan FOREIGN KEY (laporan_id) REFERENCES laporan_kerusakan (id)

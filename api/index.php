@@ -1,4 +1,8 @@
 <?php
+/**
+ * SIPERKA - indeks API (GET /api/): hanya nama layanan.
+ * Daftar endpoint lengkap: docs/api.md.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/middleware.php';
@@ -10,11 +14,6 @@ pastikanMethodDiizinkan(['GET']);
 http_response_code(200);
 echo json_encode([
     'service' => $_ENV['APP_NAME'] ?? 'SIPERKA UBT REST API',
-    'environment' => $_ENV['APP_ENV'] ?? 'local',
-    'php_version' => PHP_VERSION,
-    'endpoints' => [
-        'health' => '/pemweb-obe/api/health.php',
-        'alats' => '/pemweb-obe/api/alats.php'
-    ]
+    // Versi PHP, environment, dan path server sengaja tidak ditampilkan.
 ], JSON_UNESCAPED_UNICODE);
 exit;

@@ -87,10 +87,10 @@ BEGIN
         "SELECT COUNT(*) = 7 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('users','alat','laporan_kerusakan','keahlian','teknisi_keahlian','penugasan_teknisi','riwayat_status_laporan')");
     CALL _t_check('A02 Semua tabel InnoDB utf8mb4_unicode_ci',
         "SELECT COUNT(*) = 0 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND (engine <> 'InnoDB' OR table_collation <> 'utf8mb4_unicode_ci')");
-    CALL _t_check('A03 Sepuluh foreign key terpasang',
-        "SELECT COUNT(*) = 10 FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE()");
+    CALL _t_check('A03 Sebelas foreign key terpasang',
+        "SELECT COUNT(*) = 11 FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE()");
     CALL _t_check('A04 FK sesuai target (tabel.kolom -> tabel.kolom)',
-        "SELECT COUNT(*) = 10 FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND referenced_table_name IS NOT NULL AND CONCAT(table_name,'.',column_name,'>',referenced_table_name,'.',referenced_column_name) IN ('laporan_kerusakan.alat_id>alat.id','laporan_kerusakan.diverifikasi_oleh>users.id','teknisi_keahlian.teknisi_id>users.id','teknisi_keahlian.keahlian_id>keahlian.id','penugasan_teknisi.laporan_id>laporan_kerusakan.id','penugasan_teknisi.teknisi_id>users.id','penugasan_teknisi.ditugaskan_oleh>users.id','riwayat_status_laporan.laporan_id>laporan_kerusakan.id','riwayat_status_laporan.penugasan_id>penugasan_teknisi.id','riwayat_status_laporan.diubah_oleh>users.id')");
+        "SELECT COUNT(*) = 11 FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND referenced_table_name IS NOT NULL AND CONCAT(table_name,'.',column_name,'>',referenced_table_name,'.',referenced_column_name) IN ('laporan_kerusakan.alat_id>alat.id','laporan_kerusakan.diverifikasi_oleh>users.id','teknisi_keahlian.teknisi_id>users.id','teknisi_keahlian.keahlian_id>keahlian.id','penugasan_teknisi.laporan_id>laporan_kerusakan.id','penugasan_teknisi.teknisi_id>users.id','penugasan_teknisi.ditugaskan_oleh>users.id','riwayat_status_laporan.laporan_id>laporan_kerusakan.id','riwayat_status_laporan.penugasan_id>penugasan_teknisi.id','riwayat_status_laporan.diubah_oleh>users.id','idempotensi_laporan.laporan_id>laporan_kerusakan.id')");
     CALL _t_check('A05 Tidak ada CASCADE selain fk_tk_teknisi',
         "SELECT COUNT(*) = 0 FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND (delete_rule <> 'RESTRICT' OR update_rule <> 'RESTRICT') AND NOT (constraint_name = 'fk_tk_teknisi' AND delete_rule = 'CASCADE' AND update_rule = 'RESTRICT')");
     CALL _t_check('A06 Enam trigger integritas terpasang',
@@ -107,10 +107,24 @@ BEGIN
         "SELECT COUNT(DISTINCT column_type) = 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND ((table_name = 'laporan_kerusakan' AND column_name = 'status') OR (table_name = 'riwayat_status_laporan' AND column_name IN ('status_lama','status_baru')))");
     CALL _t_check('A12 Prosedur bantu migration sudah dibersihkan',
         "SELECT COUNT(*) = 0 FROM information_schema.routines WHERE routine_schema = DATABASE() AND routine_name LIKE '\\_siperka\\_%'");
+    CALL _t_check('A13 Sequence urutan_kode.alat_inventaris tersedia (migration 002)',
+        "SELECT COUNT(*) = 1 FROM urutan_kode WHERE nama = 'alat_inventaris'");
+    CALL _t_check('A14 Sequence >= kode INV tertinggi (kode tidak akan diterbitkan ulang)',
+        "SELECT u.nilai_terakhir >= (SELECT COALESCE(MAX(CAST(SUBSTRING(kode_inventaris, 5) AS UNSIGNED)), 0) FROM alat WHERE kode_inventaris REGEXP '^INV-[0-9]+$') FROM urutan_kode u WHERE u.nama = 'alat_inventaris'");
+    CALL _t_check('A15 Tabel idempotensi_laporan: PK kunci_hash & UNIQUE laporan_id (migration 003)',
+        "SELECT COUNT(*) = 2 FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'idempotensi_laporan' AND non_unique = 0 AND ((index_name = 'PRIMARY' AND column_name = 'kunci_hash') OR (index_name = 'uq_idempotensi_laporan' AND column_name = 'laporan_id'))");
+    CALL _t_check('A16 Tabel batas_laju: PK (kunci_hash, jendela_mulai), tanpa kolom IP mentah',
+        "SELECT (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'batas_laju' AND index_name = 'PRIMARY') = 2 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'batas_laju' AND column_name LIKE '%ip%') = 0");
+    CALL _t_check('A17 penugasan_teknisi.catatan_pengerjaan TEXT NULL, terpisah dari catatan_penugasan (migration 004)',
+        "SELECT COUNT(*) = 2 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'penugasan_teknisi' AND column_name IN ('catatan_penugasan','catatan_pengerjaan') AND data_type = 'text' AND is_nullable = 'YES'");
+    CALL _t_check('A18 UNIQUE uq_penugasan_aktif = (laporan_id, aktif_flag); aktif_flag nullable (1 / NULL)',
+        "SELECT (SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'penugasan_teknisi' AND index_name = 'uq_penugasan_aktif' AND non_unique = 0) = 'laporan_id,aktif_flag' AND (SELECT is_nullable = 'YES' AND generation_expression LIKE '%,1,NULL)%' FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'penugasan_teknisi' AND column_name = 'aktif_flag')");
 
     -- ================= B. SEED =================
-    CALL _t_check('B01 Sepuluh item inventaris INV-001..INV-010 ada',
-        "SELECT COUNT(*) = 10 FROM alat WHERE kode_inventaris IN ('INV-001','INV-002','INV-003','INV-004','INV-005','INV-006','INV-007','INV-008','INV-009','INV-010')");
+    -- Item seed yang sudah dihapus pengguna dianggap sah selama nomornya
+    -- sudah tercatat terbit di sequence (tidak akan dimunculkan ulang).
+    CALL _t_check('B01 Item seed INV-001..INV-010 ada atau sudah pernah terbit, tanpa duplikat',
+        "SELECT COUNT(*) = COUNT(DISTINCT kode_inventaris) AND (SELECT nilai_terakhir FROM urutan_kode WHERE nama = 'alat_inventaris') >= 10 FROM alat WHERE kode_inventaris IN ('INV-001','INV-002','INV-003','INV-004','INV-005','INV-006','INV-007','INV-008','INV-009','INV-010')");
     CALL _t_check('B02 Tidak ada duplikat nama+lokasi di alat',
         "SELECT COUNT(*) = 0 FROM (SELECT nama, lokasi FROM alat GROUP BY nama, lokasi HAVING COUNT(*) > 1) d");
     CALL _t_check('B03 Lima master keahlian ada',
@@ -222,10 +236,14 @@ BEGIN
         SET @penB = @_id;
         CALL _t_check('G10 Riwayat penugasan tetap 2 baris (1 batal, 1 aktif)',
             "SELECT COUNT(*) = 2 AND SUM(status_pekerjaan = 'Dibatalkan') = 1 AND SUM(aktif_flag = 1) = 1 FROM penugasan_teknisi WHERE laporan_id = @lap");
-        CALL _t_ok('G11 Teknisi A boleh ditugaskan ulang setelah dibatalkan',
-            "INSERT INTO penugasan_teknisi (laporan_id, teknisi_id, ditugaskan_oleh, catatan_penugasan) VALUES (@lap, @tekA, @admin, 'Bantu teknisi B')");
+        CALL _t_expect('G11 Teknisi kedua aktif pada laporan yang sama ditolak (migration 004)',
+            "INSERT INTO penugasan_teknisi (laporan_id, teknisi_id, ditugaskan_oleh, catatan_penugasan) VALUES (@lap, @tekA, @admin, 'Bantu teknisi B')", 1062);
         CALL _t_ok('G12 Teknisi B mulai mengerjakan',
             "UPDATE penugasan_teknisi SET status_pekerjaan = 'Dikerjakan' WHERE id = @penB");
+        CALL _t_ok('G12b Teknisi B menulis catatan pengerjaan',
+            "UPDATE penugasan_teknisi SET catatan_pengerjaan = 'Port 3 switch rusak, diganti' WHERE id = @penB");
+        CALL _t_check('G12c Catatan admin & teknisi tersimpan terpisah',
+            "SELECT catatan_penugasan = 'Pengganti teknisi A' AND catatan_pengerjaan = 'Port 3 switch rusak, diganti' FROM penugasan_teknisi WHERE id = @penB");
         CALL _t_ok('G13 Laporan -> Dalam Perbaikan (laporan + riwayat)',
             "UPDATE laporan_kerusakan SET status = 'Dalam Perbaikan' WHERE id = @lap");
         CALL _t_ok('G14 Riwayat Dalam Perbaikan oleh teknisi B',
@@ -236,6 +254,8 @@ BEGIN
             "SELECT l.status = 'Selesai' AND p.status_pekerjaan = 'Selesai' FROM laporan_kerusakan l JOIN penugasan_teknisi p ON p.laporan_id = l.id WHERE p.id = @penB");
         CALL _t_ok('G16 Riwayat Selesai',
             "INSERT INTO riwayat_status_laporan (laporan_id, penugasan_id, status_lama, status_baru, diubah_oleh, catatan) VALUES (@lap, @penB, 'Dalam Perbaikan', 'Selesai', @tekB, 'Switch diganti')");
+        CALL _t_check('G17 Banyak penugasan tidak aktif (NULL) tersimpan berdampingan',
+            "SELECT COUNT(*) = 2 AND SUM(aktif_flag IS NULL) = 2 FROM penugasan_teknisi WHERE laporan_id = @lap");
 
         -- ================= H. RIWAYAT & JEJAK =================
         CALL _t_check('H01 Jejak riwayat lengkap & berurutan (5 entri)',

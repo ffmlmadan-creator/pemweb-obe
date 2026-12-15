@@ -1,0 +1,15 @@
+# SIPERKA - aturan khusus folder api/
+# Catatan: RewriteEngine di sini menggantikan aturan rewrite root untuk
+# folder api/; perlindungan dotfile tetap berlaku lewat <FilesMatch> root.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # File helper bukan endpoint -> JSON 404
+    RewriteRule ^(helpers|middleware)\.php$ not_found.php [L]
+
+    # URL /api/... yang tidak ada -> JSON 404 (bukan halaman HTML Apache)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ not_found.php [L]
+</IfModule>
