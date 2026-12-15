@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Sistem Pelaporan Kerusakan Fasilitas Kampus Universitas Borneo Tarakan untuk mendukung pemeliharaan sarana dan prasarana akademik.">
 <title>SIPERKA - Sistem Pelaporan Kerusakan Kampus</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="js/app.js"></script>
 </head>
@@ -18,7 +21,7 @@
 <header class="site-header">
     <div class="container header-container">
         <div class="header-brand">
-            <img src="LOGO-UNIVERSITAS-BORNEO-TARAKAN-UBT-PUTIH-scaled.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo" width="52" height="52">
+            <img src="logo-ubt-104.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo" width="52" height="52" decoding="async">
             <div class="brand-text">
                 <h1>SIPERKA UBT</h1>
                 <p class="tagline">Sistem Pelaporan Kerusakan Fasilitas Kampus Universitas Borneo Tarakan</p>
@@ -29,7 +32,6 @@
             <nav aria-label="Navigasi Utama" class="main-nav">
                 <ul>
                     <li><a href="#alur-layanan">Alur Layanan</a></li>
-                    <li><a href="#data-pengguna">Data Pengguna</a></li>
                     <li><a href="inventaris.html">Katalog Fasilitas</a></li>
                     <li><a href="#form-lapor">Formulir Lapor</a></li>
                     <li><a href="#bantuan">Pusat Bantuan</a></li>
@@ -53,7 +55,7 @@
             </div>
         </div>
         <figure class="hero-media-box">
-            <img src="Kampus-UBT-Pantai-Amal-17062026.webp" alt="Gedung Kampus Universitas Borneo Tarakan Pantai Amal" class="hero-img" width="640" height="400">
+            <img src="Kampus-UBT-Pantai-Amal-17062026.webp" alt="Gedung Kampus Universitas Borneo Tarakan Pantai Amal" class="hero-img" width="640" height="360" fetchpriority="high" decoding="async">
             <figcaption class="hero-caption">Gedung Rektorat dan Kawasan Akademik Kampus Pantai Amal, Kota Tarakan.</figcaption>
         </figure>
     </section>
@@ -110,23 +112,6 @@
         </div>
     </section>
 
-    <section id="data-pengguna" class="section-block api-section" aria-labelledby="judul-data-pengguna">
-        <div class="section-header">
-            <h2 id="judul-data-pengguna">Direktori Pengguna Terdaftar (Web API)</h2>
-            <p>Data pengguna dimuat secara asinkron menggunakan Fetch API dengan penanganan status muat, kosong, dan galat.</p>
-        </div>
-
-        <div class="api-toolbar">
-            <label for="api-search" class="sr-only">Cari nama atau email pengguna</label>
-            <input type="search" id="api-search" placeholder="Cari nama atau email pengguna..." autocomplete="off" disabled>
-            <button type="button" id="btn-retry" class="btn btn-primary" hidden>Muat Ulang Data</button>
-        </div>
-
-        <p id="api-message" class="api-status" role="status" aria-live="polite">Memuat data pengguna...</p>
-
-        <ul id="api-output" class="user-list" aria-live="polite"></ul>
-    </section>
-
     <section id="form-lapor" class="section-block form-section" aria-labelledby="judul-form-lapor">
         <div class="section-header">
             <h2 id="judul-form-lapor">Formulir Pelaporan Kerusakan Fasilitas</h2>
@@ -139,19 +124,19 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="nama-pelapor">Nama Lengkap</label>
-                        <input type="text" id="nama-pelapor" name="nama_pelapor" placeholder="Contoh: Rizki Ramadhan" required minlength="3" maxlength="100">
+                        <input type="text" id="nama-pelapor" name="nama_pelapor" placeholder="Contoh: Rizki Ramadhan" required minlength="3" maxlength="100" autocomplete="name" aria-describedby="error-nama_pelapor">
                         <span class="error-message" id="error-nama_pelapor" aria-live="polite"></span>
                     </div>
 
                     <div class="form-group">
                         <label for="identitas-nomor">NPM / NIP</label>
-                        <input type="text" id="identitas-nomor" name="identitas_nomor" placeholder="Contoh: 2440302001" required>
+                        <input type="text" id="identitas-nomor" name="identitas_nomor" placeholder="Contoh: 2440302001" required maxlength="30" inputmode="numeric" aria-describedby="error-identitas_nomor">
                         <span class="error-message" id="error-identitas_nomor" aria-live="polite"></span>
                     </div>
 
                     <div class="form-group form-span-full">
                         <label for="email-pelapor">Email Sivitas UBT</label>
-                        <input type="email" id="email-pelapor" name="email_pelapor" placeholder="nama@borneo.ac.id" required>
+                        <input type="email" id="email-pelapor" name="email_pelapor" placeholder="nama@borneo.ac.id" required maxlength="190" autocomplete="email" aria-describedby="error-email_pelapor">
                         <span class="error-message" id="error-email_pelapor" aria-live="polite"></span>
                     </div>
                 </div>
@@ -162,7 +147,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="kategori-fasilitas">Kategori Kerusakan</label>
-                        <select id="kategori-fasilitas" name="kategori_fasilitas" required>
+                        <select id="kategori-fasilitas" name="kategori_fasilitas" required aria-describedby="error-kategori_fasilitas">
                             <option value="">Pilih Kategori Fasilitas</option>
                             <option value="kelistrikan">Kelistrikan &amp; Penerangan</option>
                             <option value="elektronik">Peralatan Elektronik (AC / Proyektor)</option>
@@ -175,7 +160,7 @@
 
                     <div class="form-group">
                         <label for="tingkat-urgensi">Tingkat Urgensi Kerusakan</label>
-                        <select id="tingkat-urgensi" name="tingkat_urgensi" required>
+                        <select id="tingkat-urgensi" name="tingkat_urgensi" required aria-describedby="error-tingkat_urgensi">
                             <option value="">Pilih Tingkat Urgensi</option>
                             <option value="rendah">Rendah (Kerusakan minor, perkuliahan tetap berjalan)</option>
                             <option value="sedang">Sedang (Sebagian kegiatan perkuliahan terhambat)</option>
@@ -186,44 +171,46 @@
 
                     <div class="form-group">
                         <label for="jumlah-fasilitas">Jumlah Unit Rusak</label>
-                        <input type="number" id="jumlah-fasilitas" name="jumlah_fasilitas" placeholder="Contoh: 2" required min="1">
+                        <input type="number" id="jumlah-fasilitas" name="jumlah_fasilitas" placeholder="Contoh: 2" required min="1" max="65535" step="1" aria-describedby="error-jumlah_fasilitas">
                         <span class="error-message" id="error-jumlah_fasilitas" aria-live="polite"></span>
                     </div>
 
                     <div class="form-group">
                         <label for="lokasi-gedung">Lokasi Fasilitas (Gedung / Lantai / Ruang)</label>
-                        <input type="text" id="lokasi-gedung" name="lokasi_gedung" placeholder="Contoh: Gedung SBSN, Lab Komputer 1" required>
+                        <input type="text" id="lokasi-gedung" name="lokasi_gedung" placeholder="Contoh: Gedung SBSN, Lab Komputer 1" required maxlength="150" aria-describedby="error-lokasi_gedung">
                         <span class="error-message" id="error-lokasi_gedung" aria-live="polite"></span>
                     </div>
 
                     <div class="form-group">
                         <label for="tanggal-ditemukan">Tanggal Ditemukan</label>
-                        <input type="date" id="tanggal-ditemukan" name="tanggal_ditemukan" required>
+                        <input type="date" id="tanggal-ditemukan" name="tanggal_ditemukan" required aria-describedby="error-tanggal_ditemukan">
                         <span class="error-message" id="error-tanggal_ditemukan" aria-live="polite"></span>
                     </div>
 
                     <div class="form-group form-span-full">
-                        <label for="bukti-kerusakan">Unggah Bukti Foto (Opsional)</label>
-                        <input type="file" id="bukti-kerusakan" name="bukti_kerusakan" accept="image/*,video/*">
-                        <span class="form-help">Format gambar atau video singkat untuk membantu identifikasi awal teknisi.</span>
+                        <label for="bukti-kerusakan">Unggah Bukti Kerusakan (Opsional)</label>
+                        <input type="file" id="bukti-kerusakan" name="bukti_kerusakan" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" aria-describedby="help-bukti_kerusakan info-bukti_kerusakan error-bukti_kerusakan">
+                        <span class="form-help" id="help-bukti_kerusakan">Foto atau video singkat untuk membantu identifikasi awal teknisi. Format: JPG, PNG, WEBP (foto) atau MP4, WEBM, MOV (video), maksimal 10 MB.</span>
+                        <span class="form-help" id="info-bukti_kerusakan" aria-live="polite"></span>
+                        <span class="error-message" id="error-bukti_kerusakan" aria-live="polite"></span>
                     </div>
 
                     <div class="form-group form-span-full">
                         <label for="deskripsi-laporan">Uraian Masalah dan Ciri Kerusakan</label>
-                        <textarea id="deskripsi-laporan" name="deskripsi_laporan" rows="4" placeholder="Jelaskan kondisi alat atau gejala kerusakan yang ditemukan..." required></textarea>
+                        <textarea id="deskripsi-laporan" name="deskripsi_laporan" rows="4" placeholder="Jelaskan kondisi alat atau gejala kerusakan yang ditemukan..." required maxlength="5000" aria-describedby="error-deskripsi_laporan"></textarea>
                         <span class="error-message" id="error-deskripsi_laporan" aria-live="polite"></span>
                     </div>
                 </div>
             </fieldset>
 
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Kirim Laporan Kerusakan</button>
-                <button type="reset" class="btn btn-secondary">Reset Formulir</button>
+                <button type="submit" id="btn-kirim-laporan" class="btn btn-primary">Kirim Laporan Kerusakan</button>
+                <button type="reset" id="btn-reset-laporan" class="btn btn-secondary">Reset Formulir</button>
             </div>
 
             <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
             <div id="preview-data" class="preview-area" hidden>
-                <h3>Pratinjau Data Laporan</h3>
+                <h3 id="judul-preview-data">Pratinjau Data Laporan</h3>
                 <ul id="preview-list" class="preview-list"></ul>
             </div>
         </form>
@@ -249,6 +236,7 @@
 <footer class="site-footer">
     <div class="container">
         <p>&copy; 2026 SIPERKA UBT. Proyek Praktikum Pemrograman Web (OBE), Program Studi Sarjana Teknik Komputer, Fakultas Teknik, Universitas Borneo Tarakan.</p>
+        <p>Petugas Sarpras &amp; Teknisi: <a href="login.html">Login Petugas</a></p>
     </div>
 </footer>
 
