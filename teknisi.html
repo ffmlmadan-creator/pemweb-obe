@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Dashboard Teknisi SIPERKA UBT: daftar pekerjaan perbaikan fasilitas yang ditugaskan.">
+<meta name="robots" content="noindex">
+<title>Dashboard Teknisi - SIPERKA UBT</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/teknisi.js"></script>
+</head>
+<body>
+
+<a href="#konten-utama" class="skip-link">Lewati ke konten utama</a>
+
+<header class="site-header">
+    <div class="container header-container">
+        <div class="header-brand">
+            <img src="logo-ubt-104.webp" alt="Logo Universitas Borneo Tarakan" class="brand-logo" width="52" height="52" decoding="async">
+            <div class="brand-text">
+                <h1>SIPERKA UBT</h1>
+                <p class="tagline">Sistem Pelaporan Kerusakan Fasilitas Kampus Universitas Borneo Tarakan</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <nav aria-label="Navigasi Utama" class="main-nav">
+                <ul>
+                    <li><a href="index.html">Beranda</a></li>
+                    <li><a href="inventaris.html">Katalog Fasilitas</a></li>
+                    <li><a href="teknisi.html" class="active" aria-current="page">Dashboard Teknisi</a></li>
+                </ul>
+            </nav>
+            <button id="theme-button" type="button" class="btn btn-theme" aria-pressed="false">Mode Gelap</button>
+        </div>
+    </div>
+</header>
+
+<main id="konten-utama" class="container">
+
+    <section class="section-block" aria-labelledby="judul-dashboard">
+        <div class="section-header">
+            <h2 id="judul-dashboard">Dashboard Teknisi</h2>
+            <p>Pekerjaan perbaikan yang ditugaskan kepada Anda oleh Admin Sarpras.</p>
+        </div>
+
+        <div id="akses-info" class="akses-info" role="status" aria-live="polite">
+            <p class="api-status">Memeriksa sesi login...</p>
+        </div>
+
+        <div id="konten-dashboard" hidden>
+            <div class="admin-toolbar">
+                <p class="form-help">Login sebagai <strong id="sesi-nama"></strong> (<span id="sesi-role"></span>)</p>
+                <button type="button" id="btn-logout" class="btn btn-secondary btn-compact">Keluar</button>
+            </div>
+
+            <dl class="summary-strip" aria-label="Ringkasan tugas">
+                <div class="summary-item"><dt>Tugas Baru</dt><dd id="stat-baru">-</dd></div>
+                <div class="summary-item"><dt>Sedang Dikerjakan</dt><dd id="stat-dikerjakan">-</dd></div>
+                <div class="summary-item"><dt>Selesai</dt><dd id="stat-selesai">-</dd></div>
+            </dl>
+
+            <h3 id="judul-notifikasi">Notifikasi Tugas Baru</h3>
+            <p class="form-help">Tugas baru tetap muncul di sini sampai Anda menekan <strong>Mulai Kerjakan</strong>.</p>
+            <ul id="daftar-notifikasi" class="notif-list" aria-labelledby="judul-notifikasi" aria-live="polite"></ul>
+        </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="judul-tugas" id="bagian-tugas" hidden>
+        <div class="section-header">
+            <h2 id="judul-tugas">Daftar Pekerjaan Saya</h2>
+            <p>Hanya tugas yang ditugaskan kepada akun Anda yang ditampilkan.</p>
+        </div>
+
+        <form id="form-filter" class="dashboard-filter" role="search" novalidate>
+            <div class="form-group">
+                <label for="filter-q">Cari</label>
+                <input type="search" id="filter-q" name="q" maxlength="100" placeholder="No. laporan, lokasi, deskripsi">
+            </div>
+            <div class="form-group">
+                <label for="filter-status">Status pekerjaan</label>
+                <select id="filter-status" name="status">
+                    <option value="">Semua</option>
+                    <option value="Ditugaskan">Baru (Ditugaskan)</option>
+                    <option value="Dikerjakan">Sedang Dikerjakan</option>
+                    <option value="Selesai">Selesai</option>
+                    <option value="Dibatalkan">Dialihkan (Dibatalkan)</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Terapkan</button>
+                <button type="reset" class="btn btn-secondary">Reset</button>
+            </div>
+        </form>
+
+        <p id="tugas-status" class="api-status" role="status" aria-live="polite"></p>
+
+        <div class="table-container" id="tugas-tabel" aria-busy="false">
+            <table class="siperka-table">
+                <thead>
+                    <tr>
+                        <th scope="col">No.</th>
+                        <th scope="col">Kategori</th>
+                        <th scope="col">Urgensi</th>
+                        <th scope="col">Lokasi</th>
+                        <th scope="col">Ditugaskan</th>
+                        <th scope="col">Pekerjaan</th>
+                        <th scope="col" class="col-aksi">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="daftar-tugas"></tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<dialog id="dialog-tugas" class="detail-dialog dialog-lebar" aria-labelledby="judul-dialog-tugas">
+    <div class="dialog-content">
+        <div class="dialog-header">
+            <h3 id="judul-dialog-tugas">Detail Tugas</h3>
+            <button type="button" id="tutup-dialog-tugas" class="btn btn-secondary btn-compact" aria-label="Tutup detail tugas">Tutup</button>
+        </div>
+        <p id="dialog-status" class="api-status" role="status" aria-live="polite"></p>
+
+        <div id="dialog-isi" hidden>
+            <dl id="dl-tugas" class="dialog-list"></dl>
+
+            <div class="dialog-bagian">
+                <h4>Bukti Kerusakan</h4>
+                <div id="wadah-bukti"></div>
+            </div>
+
+            <div class="dialog-bagian">
+                <h4>Catatan dari Admin</h4>
+                <dl id="dl-admin" class="dialog-list"></dl>
+            </div>
+
+            <form id="form-pengerjaan" class="dialog-bagian" novalidate>
+                <h4>Catatan Pengerjaan</h4>
+                <div class="form-group">
+                    <label for="catatan-pengerjaan">Catatan Anda (kondisi, tindakan, suku cadang)</label>
+                    <textarea id="catatan-pengerjaan" name="catatan_pengerjaan" maxlength="2000" aria-describedby="error-tugas-catatan_pengerjaan"></textarea>
+                    <span class="error-message" id="error-tugas-catatan_pengerjaan" aria-live="polite"></span>
+                </div>
+                <p id="pengerjaan-status" class="form-status" data-kelas-dasar="form-status" role="status" aria-live="polite"></p>
+                <div class="form-actions">
+                    <button type="submit" id="btn-simpan-catatan" class="btn btn-secondary">Simpan Catatan</button>
+                    <button type="button" id="btn-mulai" class="btn btn-primary" hidden>Mulai Kerjakan</button>
+                    <button type="button" id="btn-selesai" class="btn btn-primary" hidden>Tandai Selesai</button>
+                </div>
+            </form>
+
+            <div class="dialog-bagian">
+                <h4>Riwayat Tugas</h4>
+                <ol id="riwayat-tugas" class="riwayat-list"></ol>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+<footer class="site-footer">
+    <div class="container">
+        <p>&copy; 2026 SIPERKA UBT. Proyek Praktikum Pemrograman Web (OBE), Program Studi Sarjana Teknik Komputer, Fakultas Teknik, Universitas Borneo Tarakan.</p>
+    </div>
+</footer>
+
+</body>
+</html>
